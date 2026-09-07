@@ -13,9 +13,16 @@ import {
 import { decryptCredentials } from '@commercex/utils';
 import { SmtpProvider } from './providers/SmtpProvider';
 import { ResendProvider } from './providers/ResendProvider';
+import { SesProvider } from './providers/SesProvider';
+import { SendgridProvider } from './providers/SendgridProvider';
+import { MailgunProvider } from './providers/MailgunProvider';
 import { TwilioSmsProvider } from './providers/TwilioSmsProvider';
 import { Msg91SmsProvider } from './providers/Msg91SmsProvider';
+import { VonageProvider } from './providers/VonageProvider';
+import { TelnyxProvider } from './providers/TelnyxProvider';
 import { MetaWhatsappProvider } from './providers/MetaWhatsappProvider';
+import { Dialog360Provider } from './providers/Dialog360Provider';
+import { WabaProvider } from './providers/WabaProvider';
 
 export class NotificationService {
   constructor(private prisma: PrismaClient) {}
@@ -219,14 +226,25 @@ export class NotificationService {
     // 5. Attempt Primary
     let result = await this.executeProvider(primaryProviderId, params.channel, params.payload, settings);
     
-    // 6. Attempt Fallback if Primary Failed and error is permanent (or if we want to fallback on any failure)
-    if (!result.success && fallbackProviderId) {
-      console.warn(`[NotificationService] Primary failed, attempting fallback for log ${log.id}`);
-      const fallbackResult = await this.executeProvider(fallbackProviderId, params.channel, params.payload, settings);
+    // 6. Attempt Fallback if Primary Failed
+    if (!result.success) {
+      let nextFallback = fallbackProviderId;
       
-      // If fallback succeeds, we use its result
-      if (fallbackResult.success) {
-        result = fallbackResult;
+      // Auto-fallback to platform if no explicit fallback is configured by the tenant
+      if (!nextFallback && primaryProviderId !== 'PLATFORM_FALLBACK') {
+        nextFallback = 'PLATFORM_FALLBACK';
+      }
+
+      // Execute fallback if valid and different from the failed primary
+      if (nextFallback && nextFallback !== primaryProviderId) {
+        console.warn(`[NotificationService] Primary failed, attempting fallback for log ${log.id}`);
+        const fallbackResult = await this.executeProvider(nextFallback, params.channel, params.payload, settings);
+        
+        if (fallbackResult.success) {
+          result = fallbackResult;
+        } else {
+          result.error = `Primary Error: ${result.error} | Fallback Error: ${fallbackResult.error}`;
+        }
       }
     }
 
@@ -261,9 +279,14 @@ export class NotificationService {
       let providerCode = '';
 
       if (providerId === 'PLATFORM_FALLBACK') {
-        if (channel === 'EMAIL') providerCode = 'SMTP';
-        else if (channel === 'SMS') providerCode = 'TWILIO';
-        else if (channel === 'WHATSAPP') providerCode = 'META';
+        const platformProvider = await this.prisma.notificationProvider.findFirst({
+          where: { tenantId: 'PLATFORM', channel: channel, status: 'ACTIVE' }
+        });
+        if (!platformProvider) {
+          return { success: false, error: `No platform fallback provider configured for channel ${channel}`, providerCode: 'UNKNOWN' };
+        }
+        credentials = JSON.parse(decryptCredentials(platformProvider.credentials));
+        providerCode = platformProvider.code;
       } else {
         const providerRecord = await this.prisma.notificationProvider.findUnique({
           where: { id: providerId }
@@ -282,6 +305,12 @@ export class NotificationService {
       if (channel === 'EMAIL') {
         if (providerCode === 'RESEND') {
           providerInstance = new ResendProvider(providerCode, credentials, settings.defaultFromEmail);
+        } else if (providerCode === 'SES') {
+          providerInstance = new SesProvider(providerCode, credentials, settings.defaultFromEmail);
+        } else if (providerCode === 'SENDGRID') {
+          providerInstance = new SendgridProvider(providerCode, credentials, settings.defaultFromEmail);
+        } else if (providerCode === 'MAILGUN') {
+          providerInstance = new MailgunProvider(providerCode, credentials, settings.defaultFromEmail);
         } else {
           providerInstance = new SmtpProvider(providerCode, credentials, settings.defaultFromEmail);
         }
@@ -292,6 +321,10 @@ export class NotificationService {
       else if (channel === 'SMS') {
         if (providerCode === 'TWILIO') {
           providerInstance = new TwilioSmsProvider(providerCode, credentials, credentials.fromNumber);
+        } else if (providerCode === 'VONAGE') {
+          providerInstance = new VonageProvider(providerCode, credentials, credentials.fromNumber);
+        } else if (providerCode === 'TELNYX') {
+          providerInstance = new TelnyxProvider(providerCode, credentials, credentials.fromNumber);
         } else {
           providerInstance = new Msg91SmsProvider(providerCode, credentials, credentials.senderId);
         }
@@ -302,8 +335,12 @@ export class NotificationService {
       else if (channel === 'WHATSAPP') {
         if (providerCode === 'META') {
           providerInstance = new MetaWhatsappProvider(providerCode, credentials);
+        } else if (providerCode === '360DIALOG') {
+          providerInstance = new Dialog360Provider(providerCode, credentials);
+        } else if (providerCode === 'WABA') {
+          providerInstance = new WabaProvider(providerCode, credentials);
         } else {
-          // Fallback to Meta for now if Twilio WA is not fully implemented
+          // Fallback to Meta for now if not matched
           providerInstance = new MetaWhatsappProvider(providerCode, credentials);
         }
         const res = await (providerInstance as WhatsappProvider).sendTemplate(payload as SendWhatsappPayload);

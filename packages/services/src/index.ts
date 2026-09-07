@@ -9,3 +9,6 @@ export * from "./product.service";
 export * from "./order.service";
 export * from "./inventory.service";
 export * from "./tenant-resolver";
+export * from "./audit.service";
+export * from "./deletion.service";
+export * from "./cache-invalidation.service";

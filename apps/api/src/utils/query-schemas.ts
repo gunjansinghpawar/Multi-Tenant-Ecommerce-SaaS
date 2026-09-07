@@ -11,10 +11,10 @@ export const PaginationSchema = z.object({
     .positive()
     .max(100, { message: 'Maximum page size is 100' })
     .default(25),
-  cursor: z.string().optional().openapi({
+  cursor: z.string().openapi({
     description: 'Cursor for the next page of results',
     example: 'eyJpZCI6MTIzfQ==',
-  }),
+  }).optional(),
 });
 
 /**

@@ -26,6 +26,7 @@ import {
 } from "./table"
 import { Button } from "./button"
 import { Input } from "./input"
+import { Skeleton } from "./skeleton"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -42,6 +43,14 @@ interface DataTableProps<TData, TValue> {
   exportFilename?: string
   stickyHeader?: boolean
   bulkActions?: (table: ReactTableType<TData>) => React.ReactNode
+  manualPagination?: boolean
+  pageCount?: number
+  onPaginationChange?: any
+  paginationState?: { pageIndex: number; pageSize: number }
+  manualSorting?: boolean
+  onSortingChange?: any
+  sortingState?: SortingState
+  isLoading?: boolean
 }
 
 function exportTableToCSV<TData>(table: ReactTableType<TData>, filename: string) {
@@ -86,11 +95,22 @@ export function DataTable<TData, TValue>({
   exportFilename = "export",
   stickyHeader = false,
   bulkActions,
+  manualPagination = false,
+  pageCount,
+  onPaginationChange,
+  paginationState,
+  manualSorting = false,
+  onSortingChange,
+  sortingState,
+  isLoading = false,
 }: DataTableProps<TData, TValue>) {
-  const [sorting, setSorting] = React.useState<SortingState>([])
+  const [internalSorting, setInternalSorting] = React.useState<SortingState>([])
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})
   const [rowSelection, setRowSelection] = React.useState({})
+
+  const sorting = sortingState !== undefined ? sortingState : internalSorting
+  const setSorting = onSortingChange !== undefined ? onSortingChange : setInternalSorting
 
   const table = useReactTable({
     data,
@@ -103,11 +123,16 @@ export function DataTable<TData, TValue>({
     getFilteredRowModel: getFilteredRowModel(),
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
+    manualPagination,
+    pageCount,
+    onPaginationChange,
+    manualSorting,
     state: {
       sorting,
       columnFilters,
       columnVisibility,
       rowSelection,
+      ...(paginationState ? { pagination: paginationState } : {}),
     },
   })
 
@@ -207,7 +232,17 @@ export function DataTable<TData, TValue>({
               ))}
             </TableHeader>
             <TableBody>
-              {table.getRowModel().rows?.length ? (
+              {isLoading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i} className="hover:bg-transparent">
+                    {table.getAllLeafColumns().filter(c => c.getIsVisible()).map((cell, j) => (
+                      <TableCell key={j}>
+                        <Skeleton className="h-4 w-full max-w-[200px]" />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : table.getRowModel().rows?.length ? (
                 table.getRowModel().rows.map((row) => (
                   <TableRow
                     key={row.id}

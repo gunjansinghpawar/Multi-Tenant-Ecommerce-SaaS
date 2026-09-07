@@ -8,6 +8,9 @@ export class Msg91SmsProvider implements SmsProvider {
 
   constructor(code: string, credentials: any, defaultSenderId: string) {
     this.code = code;
+    if (!credentials || !credentials.authKey) {
+      throw new Error(`[Msg91SmsProvider] Missing required MSG91 credentials for ${code}.`);
+    }
     this.authKey = credentials.authKey;
     this.defaultSenderId = defaultSenderId;
     this.defaultRoute = credentials.route || '4'; // 4 is transactional

@@ -2,6 +2,8 @@
 
 import { prisma } from '@commercex/database';
 import { revalidatePath } from 'next/cache';
+import { createServiceRoleClient } from '@commercex/auth';
+import { NotificationService } from '@commercex/notifications';
 
 export async function getTenantsAction() {
   try {
@@ -71,17 +73,55 @@ export async function createTenantAction(data: { name: string; ownerEmail: strin
   try {
     const slug = data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '') + '-' + Date.now().toString().slice(-4);
     
-    // Check if user exists
+    // 1. Create or get TENANT_ADMIN role
+    let role = await prisma.role.findUnique({ where: { name: 'TENANT_ADMIN' } });
+    if (!role) {
+      role = await prisma.role.create({
+        data: {
+          name: 'TENANT_ADMIN',
+          description: 'Store Administrator',
+          scope: 'TENANT',
+          isSystem: true
+        }
+      });
+    }
+
+    // 2. Generate a temporary password
+    const tempPassword = Math.random().toString(36).slice(-8) + 'Tx9!';
+
+    // 3. Create user in Supabase Auth
+    const supabaseAdmin = createServiceRoleClient();
+    let isNewUser = false;
+    const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+      email: data.ownerEmail,
+      password: tempPassword,
+      email_confirm: true,
+      user_metadata: { name: data.ownerEmail.split('@')[0] }
+    });
+
+    if (authError) {
+      const msg = authError.message.toLowerCase();
+      if (!msg.includes('already registered') && !msg.includes('already been registered') && !msg.includes('user already exists')) {
+        throw new Error(`Auth provisioning failed: ${authError.message}`);
+      }
+      // If user already exists, we proceed smoothly.
+    } else {
+      isNewUser = true;
+    }
+
+    // 4. Create or get user in Prisma
     let user = await prisma.user.findUnique({ where: { email: data.ownerEmail } });
     if (!user) {
       user = await prisma.user.create({
         data: {
           email: data.ownerEmail,
           name: data.ownerEmail.split('@')[0],
+          // If created in supabase, sync id if needed, but uuid is fine
         }
       });
     }
 
+    // 5. Create Tenant with Membership and Notification Settings
     const tenant = await prisma.tenant.create({
       data: {
         name: data.name,
@@ -95,13 +135,47 @@ export async function createTenantAction(data: { name: string; ownerEmail: strin
             supportEmail: data.ownerEmail
           }
         },
+        notificationSettings: {
+          create: {
+            emailEnabled: true,
+            smsEnabled: false,
+            whatsappEnabled: false
+          }
+        },
         memberships: {
           create: {
-            userId: user.id
+            userId: user.id,
+            roles: {
+              create: {
+                roleId: role.id
+              }
+            }
           }
         }
       }
     });
+
+    // 6. Send Welcome Email via EventBus/TriggerEvent
+    try {
+      const notificationSvc = new NotificationService(prisma);
+      const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL || "http://localhost:3002";
+
+      await notificationSvc.triggerEvent({
+        tenantId: "PLATFORM", // Super admin template
+        eventName: "TENANT_PROVISIONED",
+        recipients: { email: data.ownerEmail },
+        variables: {
+          storeName: data.name,
+          loginUrl: adminUrl,
+          email: data.ownerEmail,
+          tempPassword: isNewUser ? tempPassword : "(Use your existing password)"
+        },
+        category: "SYSTEM"
+      });
+    } catch (emailError) {
+      console.error("Failed to send welcome email:", emailError);
+      // Don't fail the tenant creation if email fails
+    }
 
     revalidatePath("/stores");
     return { success: true, tenant };
@@ -127,11 +201,17 @@ export async function updateTenantStatusAction(id: string, status: "ACTIVE" | "S
 
 export async function deleteTenantAction(id: string) {
   try {
+    const tenant = await prisma.tenant.findUnique({ where: { id } });
+    if (!tenant) return { success: false, error: "Tenant not found." };
+
     await prisma.tenant.update({
       where: { id },
       data: { 
         status: 'DELETED',
-        deletedAt: new Date()
+        isDeleted: true,
+        deletedAt: new Date(),
+        slug: `${tenant.slug}-deleted-${Date.now()}`,
+        ...(tenant.customDomain && { customDomain: `${tenant.customDomain}-deleted-${Date.now()}` })
       }
     });
     revalidatePath("/stores");

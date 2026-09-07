@@ -15,6 +15,9 @@ import { apiV1 } from './v1';
 
 // Import Workers
 import { startNotificationWorker } from './workers/notification.worker';
+import { initProductBulkWorker } from './workers/product-bulk.worker';
+import { initProductImportWorker } from './workers/product-import.worker';
+import { initProductExportWorker } from './workers/product-export.worker';
 
 const app = new OpenAPIHono({
   defaultHook: validationHook
@@ -72,6 +75,9 @@ console.log(`Starting Hono server on port ${port}...`);
 
 // Start workers
 startNotificationWorker();
+initProductBulkWorker();
+initProductImportWorker();
+initProductExportWorker();
 
 serve({
   fetch: app.fetch,

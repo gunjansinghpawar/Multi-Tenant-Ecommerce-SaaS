@@ -1,5 +1,6 @@
-import { BaseRepository } from './base.repository';
+import { BaseRepository, FindManyOptions } from './base.repository';
 import { Prisma } from '@prisma/client';
+import { softDeleteData, includeDeletedIf } from '@commercex/database';
 
 export class InventoryRepository extends BaseRepository {
   // Inventory doesn't have tenantId directly, it belongs to ProductVariant -> Product -> Tenant
@@ -7,8 +8,13 @@ export class InventoryRepository extends BaseRepository {
     super(tenantId);
   }
 
-  async findByVariantId(productVariantId: string) {
-    return this.db.inventoryLevel.findUnique({ where: { productVariantId } });
+  async findByVariantId(productVariantId: string, options?: FindManyOptions) {
+    return this.db.inventoryLevel.findFirst({ 
+      where: { 
+        productVariantId,
+        ...includeDeletedIf(options?.includeDeleted ?? false)
+      } 
+    });
   }
 
   async update(productVariantId: string, data: Prisma.InventoryLevelUpdateInput) {
@@ -54,6 +60,13 @@ export class InventoryRepository extends BaseRepository {
           decrement: quantity
         }
       }
+    });
+  }
+
+  async softDelete(productVariantId: string, actorId?: string, reason?: string) {
+    return this.db.inventoryLevel.update({ 
+      where: { productVariantId },
+      data: softDeleteData(actorId, reason)
     });
   }
 }

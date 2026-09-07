@@ -371,3 +371,21 @@ export async function triggerTestNotificationAction(
     return { success: false, error: error.message || "Failed to trigger test notification" };
   }
 }
+
+// ---------------------------------------------------------------------------
+// Logs
+// ---------------------------------------------------------------------------
+
+export async function getNotificationLogs(limit: number = 50) {
+  try {
+    const logs = await prisma.notificationLog.findMany({
+      where: { tenantId: PLATFORM_TENANT_ID },
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+    });
+    return { success: true, logs };
+  } catch (error: any) {
+    console.error("Error fetching notification logs:", error);
+    return { success: false, error: error.message, logs: [] };
+  }
+}

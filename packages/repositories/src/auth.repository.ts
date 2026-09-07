@@ -1,6 +1,11 @@
-// import { prisma } from '@commercex/database';
+import { BaseRepository } from './base.repository';
+import { Prisma } from '@prisma/client';
 
-export class AuthRepository {
+export class AuthRepository extends BaseRepository {
+  constructor(tenantId?: string) {
+    super(tenantId);
+  }
+
   // --- Sessions ---
   async createSession(data: any) { return null; }
   async getSessionByToken(token: string) { return null; }

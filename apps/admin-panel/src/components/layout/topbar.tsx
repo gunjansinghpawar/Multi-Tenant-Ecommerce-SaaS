@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { 
   SearchIcon, 
   MenuIcon, 
@@ -31,37 +31,42 @@ import {
 } from "@commercex/ui";
 import { cn } from "@commercex/utils";
 
-// Dummy data for Tenant/Store Switcher
-const stores = [
-  { id: "1", name: "Fashion Boutique", role: "Owner" },
-  { id: "2", name: "Tech Gadgets", role: "Manager" },
-];
+import { KeyboardShortcutsModal } from "../modals/keyboard-shortcuts-modal";
+import { logoutAction } from "../../actions/auth.actions";
 
-const currentUser = { 
-  name: "Admin User", 
-  email: "admin@commercex.com", 
-  initials: "AD", 
-  avatarUrl: "https://github.com/shadcn.png" 
-};
+// Removed dummy currentUser and stores
 
 const dummyNotifications = [
   { id: "1", title: "New Order", description: "Order #1234 was placed successfully.", time: "10 mins ago", read: false },
   { id: "2", title: "System Update", description: "CommerceX platform will undergo maintenance at 2 AM EST.", time: "1 hr ago", read: true },
 ];
 
-export function Topbar() {
+export function Topbar({ user }: { user?: any }) {
   const { toggleSidebar } = useSidebar();
   const pathname = usePathname();
-  const [activeStore, setActiveStore] = React.useState(stores[0]);
+  const router = useRouter();
+  const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
+  
+  // Transform memberships into stores
+  const stores = user?.memberships?.map((m: any) => ({
+    id: m.tenant.id,
+    name: m.tenant.name,
+    role: m.roles?.[0]?.role?.name || "Member"
+  })) || [];
+
+  const [activeStore, setActiveStore] = React.useState(stores[0] || { id: "none", name: "No Store", role: "" });
 
   // Generate basic breadcrumbs from pathname
   const paths = pathname.split("/").filter(Boolean);
   const breadcrumbItems = [
     { label: "Dashboard", href: "/" },
-    ...paths.map((p, i) => ({
-      label: p.charAt(0).toUpperCase() + p.slice(1),
-      href: "/" + paths.slice(0, i + 1).join("/"),
-    }))
+    ...paths.map((p, i) => {
+      const formattedLabel = p.replace(/-/g, ' ').replace(/\b\w/g, char => char.toUpperCase());
+      return {
+        label: formattedLabel,
+        href: "/" + paths.slice(0, i + 1).join("/"),
+      };
+    })
   ];
 
   return (
@@ -135,7 +140,7 @@ export function Topbar() {
           <DropdownMenuContent align="end" className="w-[200px]">
             <DropdownMenuLabel>Switch Store</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {stores.map(store => (
+            {stores.map((store: any) => (
               <DropdownMenuItem 
                 key={store.id} 
                 className="justify-between cursor-pointer"
@@ -157,9 +162,24 @@ export function Topbar() {
         </DropdownMenu>
 
         {/* Profile Dropdown */}
-        <ProfileMenu user={currentUser} />
+        <ProfileMenu 
+          user={user || {
+            name: "Unknown User",
+            email: "",
+            initials: "??",
+            avatarUrl: ""
+          }} 
+          onProfileClick={() => router.push("/profile")}
+          onSettingsClick={() => router.push("/settings")}
+          onShortcutsClick={() => setShortcutsOpen(true)}
+          onLogout={async () => {
+            await logoutAction();
+            window.location.href = "/login";
+          }}
+        />
 
       </div>
+      <KeyboardShortcutsModal open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </header>
   );
 }

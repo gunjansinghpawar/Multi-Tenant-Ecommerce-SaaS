@@ -3,6 +3,7 @@ import { NotificationService } from './service';
 import { PrismaClient } from '@prisma/client';
 
 export type NotificationEventName = 
+  | 'TENANT_PROVISIONED'
   | 'LOGIN_SUCCESS' 
   | 'LOGIN_FAILED' 
   | 'OTP_CREATED' 

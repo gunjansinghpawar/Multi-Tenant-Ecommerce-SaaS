@@ -32,8 +32,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-export default function CMSEditorPage({ params }: { params: { id: string } }) {
-  const pageId = params.id || "home";
+export default function CMSEditorPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = React.use(params);
+  const pageId = id || "home";
   
   return (
     <div className="space-y-6 max-w-7xl mx-auto">

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { TemplatesManager } from "./TemplatesManager";
+import { LogsManager } from "./LogsManager";
 import {
   getProviders, upsertProvider, toggleProviderStatus,
   setPrimaryProvider, deleteProvider,
@@ -504,14 +505,7 @@ export default function NotificationsPage() {
           ))}
         </div>
       ) : (
-        <Card className="p-6">
-          <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
-            <ScrollText className="h-5 w-5 text-muted-foreground" /> Recent Delivery Logs
-          </h3>
-          <div className="text-sm text-muted-foreground text-center py-12">
-            Logs will appear here once notifications are processed by the worker queue.
-          </div>
-        </Card>
+        <LogsManager />
       )}
 
       {/* Add/Edit Provider Dialog */}

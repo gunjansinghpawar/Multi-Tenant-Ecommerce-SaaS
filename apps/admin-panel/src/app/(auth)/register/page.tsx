@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { AuthLayout, Button, Form, RHFInput } from "@commercex/ui";
 import { ArrowRightIcon, Loader2Icon } from "lucide-react";
+import { registerAction } from "../../../actions/auth.actions";
 
 const registerSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters."),
@@ -23,9 +24,15 @@ export default function TenantAdminRegisterPage() {
     defaultValues: { name: "", email: "", password: "" },
   });
 
-  const onSubmit = (data: RegisterValues) => {
+  const onSubmit = async (data: RegisterValues) => {
     setIsLoading(true);
-    setTimeout(() => { setIsLoading(false); window.location.href = "/login"; }, 1500);
+    const result = await registerAction(data);
+    setIsLoading(false);
+    if (result.error) {
+      form.setError("root", { message: result.error });
+    } else {
+      window.location.href = "/login?registered=true";
+    }
   };
 
   return (

@@ -7,12 +7,13 @@ export class MetaWhatsappProvider implements WhatsappProvider {
 
   constructor(code: string, credentials?: any) {
     this.code = code;
-    this.accessToken = credentials?.accessToken || process.env.WHATSAPP_ACCESS_TOKEN || '';
-    this.phoneNumberId = credentials?.phoneNumberId || process.env.WHATSAPP_PHONE_NUMBER_ID || '';
-
-    if (!this.accessToken || !this.phoneNumberId) {
-      console.warn(`[MetaWhatsappProvider] Missing required Meta Whatsapp credentials for ${code}. Fallback to env also failed.`);
+    
+    if (!credentials || !credentials.accessToken || !credentials.phoneNumberId) {
+      throw new Error(`[MetaWhatsappProvider] Missing required Meta Whatsapp credentials for ${code}.`);
     }
+
+    this.accessToken = credentials.accessToken;
+    this.phoneNumberId = credentials.phoneNumberId;
   }
 
   async sendTemplate(payload: SendWhatsappPayload): Promise<NotificationResult> {

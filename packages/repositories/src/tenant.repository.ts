@@ -1,25 +1,43 @@
-import { BaseRepository } from './base.repository';
+import { BaseRepository, FindManyOptions } from './base.repository';
 import { Prisma } from '@prisma/client';
+import { softDeleteData, excludeDeleted, includeDeletedIf } from '@commercex/database';
 
 export class TenantRepository extends BaseRepository {
   constructor(tenantId?: string) {
     super(tenantId);
   }
 
-  async findById(id: string) {
-    return this.db.tenant.findUnique({ where: { id } });
+  /**
+   * Finds a tenant by ID. By default, returns only active tenants.
+   */
+  async findById(id: string, options?: FindManyOptions) {
+    // We use findFirst to allow non-unique combinations (id + isDeleted)
+    return this.db.tenant.findFirst({
+      where: {
+        id,
+        ...includeDeletedIf(options?.includeDeleted ?? false)
+      }
+    });
   }
 
-  async findBySlug(slug: string) {
-    return this.db.tenant.findUnique({ where: { slug } });
+  /**
+   * Finds a tenant by Slug. By default, returns only active tenants.
+   */
+  async findBySlug(slug: string, options?: FindManyOptions) {
+    return this.db.tenant.findFirst({
+      where: {
+        slug,
+        ...includeDeletedIf(options?.includeDeleted ?? false)
+      }
+    });
   }
 
-  async findMany(args?: Prisma.TenantFindManyArgs) {
-    return this.db.tenant.findMany(args);
+  async findMany(args?: Prisma.TenantFindManyArgs, options?: FindManyOptions) {
+    return this.db.tenant.findMany(this.withActive(args || {}, options));
   }
 
-  async count(args?: Prisma.TenantCountArgs) {
-    return this.db.tenant.count(args);
+  async count(args?: Prisma.TenantCountArgs, options?: FindManyOptions) {
+    return this.db.tenant.count(this.withActive(args || {}, options));
   }
 
   async create(data: Prisma.TenantCreateInput) {
@@ -30,7 +48,22 @@ export class TenantRepository extends BaseRepository {
     return this.db.tenant.update({ where: { id }, data });
   }
 
-  async delete(id: string) {
-    return this.db.tenant.delete({ where: { id } });
+  /**
+   * Soft deletes a tenant by ID.
+   * Prefer using DeletionService for dependency-aware deletion.
+   */
+  async softDelete(id: string, actorId?: string, reason?: string) {
+    return this.db.tenant.update({
+      where: { id },
+      data: softDeleteData(actorId, reason)
+    });
+  }
+
+  /**
+   * Physically deletes a tenant from the database. 
+   * WARNING: DANGEROUS. Should only be used by cleanup scripts or Super Admin purges.
+   */
+  async purge(id: string) {
+    return this.executePhysicalDelete(() => this.db.tenant.delete({ where: { id } }));
   }
 }

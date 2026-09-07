@@ -1,20 +1,5 @@
 import { StorageProvider } from '@commercex/types';
-
-// Mock Cloudinary SDK for illustration. In a real scenario, you'd `import { v2 as cloudinary } from 'cloudinary'`
-const cloudinary = {
-  config: (config: any) => {},
-  uploader: {
-    upload_stream: (options: any, callback: any) => {
-      return {
-        end: (buffer: Buffer) => {
-          callback(null, { secure_url: `https://res.cloudinary.com/demo/image/upload/${options.folder}/${options.public_id}` });
-        }
-      }
-    },
-    destroy: async (publicId: string) => ({ result: 'ok' })
-  },
-  url: (publicId: string, options: any) => `https://res.cloudinary.com/demo/image/upload/${options.sign_url ? 'signed/' : ''}${publicId}`
-};
+import { v2 as cloudinary } from 'cloudinary';
 
 export class CloudinaryStorageProvider implements StorageProvider {
   constructor() {
@@ -27,14 +12,21 @@ export class CloudinaryStorageProvider implements StorageProvider {
 
   async uploadFile(buffer: Buffer, filename: string, mimeType: string, path: string = 'general'): Promise<string> {
     return new Promise((resolve, reject) => {
-      const publicId = filename.split('.')[0]; // basic public_id extraction
+      const publicId = filename.split('.')[0]; 
+      
       const stream = cloudinary.uploader.upload_stream(
-        { folder: path, public_id: publicId, resource_type: 'auto' },
-        (error: any, result: any) => {
+        { 
+          folder: path, 
+          public_id: publicId, 
+          resource_type: 'auto' 
+        },
+        (error, result) => {
           if (error) {
             reject(new Error(`Cloudinary upload failed: ${error.message}`));
-          } else {
+          } else if (result) {
             resolve(result.secure_url);
+          } else {
+            reject(new Error("Cloudinary upload returned no result."));
           }
         }
       );
@@ -53,7 +45,6 @@ export class CloudinaryStorageProvider implements StorageProvider {
   }
 
   async getSignedUrl(path: string, expiresIn: number = 3600): Promise<string> {
-    // Cloudinary supports signed URLs for private assets
     return cloudinary.url(path, { sign_url: true, expires_at: Math.floor(Date.now() / 1000) + expiresIn });
   }
 }

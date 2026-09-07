@@ -1,18 +1,14 @@
-import { PrismaClient, Prisma } from '@prisma/client';
-import { prisma, createTenantScopedClient } from '@commercex/database';
+import { BaseRepository, FindManyOptions } from './base.repository';
+import { Prisma } from '@prisma/client';
+import { softDeleteData, includeDeletedIf } from '@commercex/database';
 
-export class UserRepository {
-  private db: PrismaClient;
-  private tenantId?: string;
-
+export class UserRepository extends BaseRepository {
   constructor(tenantId?: string) {
-    this.tenantId = tenantId;
-    // If tenantId is provided, use the tenant-scoped client. Otherwise, use global client.
-    this.db = (tenantId ? createTenantScopedClient(prisma, tenantId) : prisma) as unknown as PrismaClient;
+    super(tenantId);
   }
 
-  async findAll(params?: Prisma.UserFindManyArgs) {
-    return this.db.user.findMany({
+  async findAll(params?: Prisma.UserFindManyArgs, options?: FindManyOptions) {
+    return this.db.user.findMany(this.withActive({
       ...params,
       include: {
         platformRoles: {
@@ -20,17 +16,26 @@ export class UserRepository {
         },
         ...params?.include,
       },
-      where: params?.where,
       orderBy: params?.orderBy || { createdAt: 'desc' }
+    }, options));
+  }
+
+  async findById(id: string, options?: FindManyOptions) {
+    return this.db.user.findFirst({ 
+      where: { 
+        id,
+        ...includeDeletedIf(options?.includeDeleted ?? false)
+      } 
     });
   }
 
-  async findById(id: string) {
-    return this.db.user.findUnique({ where: { id } });
-  }
-
-  async findByEmail(email: string) {
-    return this.db.user.findUnique({ where: { email } });
+  async findByEmail(email: string, options?: FindManyOptions) {
+    return this.db.user.findFirst({ 
+      where: { 
+        email,
+        ...includeDeletedIf(options?.includeDeleted ?? false)
+      } 
+    });
   }
 
   async create(data: Prisma.UserCreateInput) {
@@ -41,7 +46,14 @@ export class UserRepository {
     return this.db.user.update({ where: { id }, data });
   }
 
-  async delete(id: string) {
-    return this.db.user.delete({ where: { id } });
+  async softDelete(id: string, actorId?: string, reason?: string) {
+    return this.db.user.update({ 
+      where: { id },
+      data: softDeleteData(actorId, reason)
+    });
+  }
+
+  async purge(id: string) {
+    return this.executePhysicalDelete(() => this.db.user.delete({ where: { id } }));
   }
 }

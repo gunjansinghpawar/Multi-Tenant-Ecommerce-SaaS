@@ -12,11 +12,29 @@ export const globalErrorHandler: ErrorHandler = (err, c) => {
 
   // Handle standard HTTP errors thrown by Hono (e.g. HTTPException)
   if (err instanceof Error) {
-    // Basic mapping, can be extended for Prisma, etc.
+    
+    // Prisma Error Mapping
     if (err.name === 'PrismaClientKnownRequestError') {
-      return errorResponse(c, HttpStatus.CONFLICT, 'DATABASE_CONFLICT', 'A resource conflict occurred.');
+      const code = (err as any).code;
+      switch (code) {
+        case 'P2002': // Unique constraint failed
+          return errorResponse(c, HttpStatus.CONFLICT, 'UNIQUE_CONSTRAINT_VIOLATION', 'A resource with that identifier already exists.');
+        case 'P2003': // Foreign key constraint failed
+          return errorResponse(c, HttpStatus.CONFLICT, 'FOREIGN_KEY_CONSTRAINT_VIOLATION', 'Cannot perform action because related resources exist.');
+        case 'P2025': // Record not found
+          return errorResponse(c, HttpStatus.NOT_FOUND, 'RESOURCE_NOT_FOUND', 'The requested resource could not be found.');
+        case 'P2024': // Connection timeout
+          return errorResponse(c, HttpStatus.SERVICE_UNAVAILABLE, 'DATABASE_TIMEOUT', 'The database is currently overloaded. Please try again.');
+        default:
+          return errorResponse(c, HttpStatus.INTERNAL_SERVER_ERROR, 'DATABASE_ERROR', isProd ? 'A database error occurred.' : err.message);
+      }
     }
     
+    // Zod validation errors
+    if (err.name === 'ZodError') {
+      return errorResponse(c, HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION_ERROR', 'Invalid request parameters', (err as any).errors);
+    }
+
     // Default 500
     return errorResponse(
       c, 
