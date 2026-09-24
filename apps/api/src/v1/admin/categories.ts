@@ -1,5 +1,5 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
-import { CategoryRepository } from '@commercex/repositories';
+import { CategoryService } from '@commercex/services';
 import { successResponse, errorResponse } from '../../utils/response';
 import { HttpStatus } from '../../utils/http-status';
 import { rbacGuard } from '../../middlewares/rbac';
@@ -9,27 +9,14 @@ export const categoriesRouter = new OpenAPIHono();
 
 categoriesRouter.get('/', rbacGuard(['categories.read']), async (c) => {
   const tenantId = c.get('tenantId' as any) as string;
-  const repo = new CategoryRepository(tenantId);
+  const service = new CategoryService(tenantId);
   
-  const query = c.req.query();
-  const page = parseInt(query.page || '1', 10);
-  const pageSize = parseInt(query.pageSize || '25', 10);
-  const { skip, take } = getPaginationParams({ page, pageSize }, true);
-  
-  const { where, orderBy } = buildPrismaQuery(query, {
-    allowedSearchFields: ['name', 'description', 'slug'],
-    allowedFilters: ['status'],
-    allowedSortFields: ['createdAt', 'name'],
-  });
-
-  const [categories, totalItems] = await Promise.all([
-    repo.findMany({ where, orderBy, skip, take }),
-    repo.count({ where })
-  ]);
-
-  return successResponse(c, categories, {
-    pagination: buildPaginationMeta(totalItems, page, take)
-  });
+  try {
+    const rootNodes = await service.getCategoriesAsTree();
+    return successResponse(c, rootNodes);
+  } catch (error: any) {
+    return errorResponse(c, HttpStatus.BAD_REQUEST, 'FETCH_FAILED', error.message);
+  }
 });
 
 categoriesRouter.get('/:id', rbacGuard(['categories.read']), async (c) => {
@@ -47,11 +34,12 @@ categoriesRouter.get('/:id', rbacGuard(['categories.read']), async (c) => {
 
 categoriesRouter.post('/', rbacGuard(['categories.create']), async (c) => {
   const tenantId = c.get('tenantId' as any) as string;
-  const repo = new CategoryRepository(tenantId);
+  const actorId = c.get('userId' as any) as string;
+  const service = new CategoryService(tenantId);
   const body = await c.req.json();
   
   try {
-    const category = await repo.create(body);
+    const category = await service.createCategory(body, actorId);
     return successResponse(c, category, {}, HttpStatus.CREATED);
   } catch (error: any) {
     return errorResponse(c, HttpStatus.BAD_REQUEST, 'CREATE_FAILED', error.message);
@@ -60,12 +48,13 @@ categoriesRouter.post('/', rbacGuard(['categories.create']), async (c) => {
 
 categoriesRouter.put('/:id', rbacGuard(['categories.update']), async (c) => {
   const tenantId = c.get('tenantId' as any) as string;
+  const actorId = c.get('userId' as any) as string;
   const id = c.req.param('id');
-  const repo = new CategoryRepository(tenantId);
+  const service = new CategoryService(tenantId);
   const body = await c.req.json();
 
   try {
-    const category = await repo.update(id, body);
+    const category = await service.updateCategory(id, body, actorId);
     return successResponse(c, category);
   } catch (error: any) {
     return errorResponse(c, HttpStatus.BAD_REQUEST, 'UPDATE_FAILED', error.message);
@@ -74,12 +63,12 @@ categoriesRouter.put('/:id', rbacGuard(['categories.update']), async (c) => {
 
 categoriesRouter.delete('/:id', rbacGuard(['categories.delete']), async (c) => {
   const tenantId = c.get('tenantId' as any) as string;
+  const actorId = c.get('userId' as any) as string;
   const id = c.req.param('id');
-  const repo = new CategoryRepository(tenantId);
+  const service = new CategoryService(tenantId);
 
   try {
-    // Soft delete
-    await repo.update(id, { isDeleted: true, deletedAt: new Date() } as any);
+    await service.deleteCategory(id, actorId);
     return successResponse(c, { success: true });
   } catch (error: any) {
     return errorResponse(c, HttpStatus.BAD_REQUEST, 'DELETE_FAILED', error.message);

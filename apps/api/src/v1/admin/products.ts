@@ -94,11 +94,12 @@ adminProductsRouter.post('/:id/restore', rbacGuard(['products.delete']), async (
 
 adminProductsRouter.post('/', rbacGuard(['products.create']), async (c) => {
   const tenantId = c.get('tenantId' as any) as string;
+  const actorId = c.get('userId' as any) as string;
   const service = new ProductService(tenantId);
   const body = await c.req.json();
 
   try {
-    const product = await service.createProduct(body);
+    const product = await service.createProduct(body, actorId);
     return successResponse(c, product, {}, HttpStatus.CREATED);
   } catch (error: any) {
     return errorResponse(c, HttpStatus.BAD_REQUEST, 'CREATE_FAILED', error.message);
@@ -107,12 +108,13 @@ adminProductsRouter.post('/', rbacGuard(['products.create']), async (c) => {
 
 adminProductsRouter.put('/:id', rbacGuard(['products.update']), async (c) => {
   const tenantId = c.get('tenantId' as any) as string;
+  const actorId = c.get('userId' as any) as string;
   const id = c.req.param('id');
   const service = new ProductService(tenantId);
   const body = await c.req.json();
 
   try {
-    const product = await service.updateProduct(id, body);
+    const product = await service.updateProduct(id, body, actorId);
     return successResponse(c, product);
   } catch (error: any) {
     return errorResponse(c, HttpStatus.BAD_REQUEST, 'UPDATE_FAILED', error.message);

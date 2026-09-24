@@ -16,3 +16,4 @@ export * from "./checkout.service";
 export * from "./providers";
 export * from "./shipping.service";
 export * from "./notification.service";
+export * from "./category.service";

@@ -19,6 +19,7 @@
     "clean": "turbo run clean && rimraf node_modules"
   },
   "devDependencies": {
+    "@hono/zod-openapi": "^0.16.4",
     "@types/node": "^22.13.5",
     "@types/ua-parser-js": "^0.7.39",
     "autoprefixer": "^10.5.4",

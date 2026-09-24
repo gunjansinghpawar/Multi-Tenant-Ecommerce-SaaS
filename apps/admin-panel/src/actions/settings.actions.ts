@@ -1,25 +1,33 @@
 "use server";
 
-import { SettingsService, TenantSettingsDTO } from "@commercex/services";
+import { fetchApi } from "../lib/api-client";
 import { revalidatePath } from "next/cache";
-
-// Normally you would extract tenantId from session/headers
-// For now we'll mock it or pass it explicitly.
-const getCurrentTenantId = () => "t_1"; // Mock tenant ID for Phase 1
+import { TenantSettingsDTO } from "@commercex/services";
 
 export async function getTenantSettingsAction() {
-  const tenantId = getCurrentTenantId();
-  const settings = await SettingsService.getSettings(tenantId);
-  return settings;
+  try {
+    const response = await fetchApi(`/admin/settings`);
+    return response.data;
+  } catch (error: any) {
+    console.error("Failed to fetch settings:", error);
+    return null;
+  }
 }
 
 export async function updateTenantSettingsAction(data: Partial<TenantSettingsDTO>) {
-  const tenantId = getCurrentTenantId();
-  
-  const updated = await SettingsService.upsertSettings(tenantId, data);
-  
-  revalidatePath("/settings");
-  revalidatePath("/settings/branding");
-  
-  return updated;
+  try {
+    const response = await fetchApi(`/admin/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    
+    revalidatePath("/settings");
+    revalidatePath("/settings/branding");
+    
+    return response.data;
+  } catch (error: any) {
+    console.error("Failed to update settings:", error);
+    throw error;
+  }
 }
