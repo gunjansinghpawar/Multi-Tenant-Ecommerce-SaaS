@@ -113,7 +113,7 @@ export default async function ViewProductPage({ params }: { params: Promise<{ sl
                 </div>
               ) : (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {product.images.map((img, i) => (
+                  {product.images.map((img: any, i: number) => (
                     <div key={img.id} className="relative aspect-square rounded-md overflow-hidden border">
                       <Image
                         src={img.url}
@@ -150,7 +150,7 @@ export default async function ViewProductPage({ params }: { params: Promise<{ sl
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {product.variants.map((v) => (
+                    {product.variants.map((v: any) => (
                       <TableRow key={v.id}>
                         <TableCell className="font-medium">
                           {v.name || v.attributeValues.map((av: any) => av.attributeValue?.value).filter(Boolean).join(" / ")}
