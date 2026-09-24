@@ -1,26 +1,46 @@
-import { Hono } from 'hono';
+import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
+import { ShippingService } from '@commercex/services';
+import { successResponse, errorResponse } from '../utils/response';
+import { HttpStatus } from '../utils/http-status';
+import { authGuard, tenantMiddleware } from '../middlewares/core';
 
-export const shippingRouter = new Hono();
+export const shippingRouter = new OpenAPIHono();
 
-shippingRouter.get('/', (c) => {
-  return c.json({ message: 'List shipping' });
+// Apply auth and tenant middlewares to all shipping routes
+shippingRouter.use('*', authGuard);
+shippingRouter.use('*', tenantMiddleware);
+
+shippingRouter.get('/zones', async (c) => {
+  const tenantId = c.get('tenantId' as any) as string;
+  const service = new ShippingService(tenantId);
+  try {
+    const zones = await service.getShippingZones();
+    return successResponse(c, zones);
+  } catch (err: any) {
+    return errorResponse(c, HttpStatus.BAD_REQUEST, 'FETCH_FAILED', err.message);
+  }
 });
 
-shippingRouter.get('/:id', (c) => {
-  const id = c.req.param('id');
-  return c.json({ message: 'Get shipping ' + id });
+shippingRouter.post('/rates', async (c) => {
+  const tenantId = c.get('tenantId' as any) as string;
+  const service = new ShippingService(tenantId);
+  const body = await c.req.json();
+  try {
+    const rates = await service.getRates(body);
+    return successResponse(c, rates);
+  } catch (err: any) {
+    return errorResponse(c, HttpStatus.BAD_REQUEST, 'RATES_FAILED', err.message);
+  }
 });
 
-shippingRouter.post('/', (c) => {
-  return c.json({ message: 'Create shipping' });
-});
-
-shippingRouter.put('/:id', (c) => {
-  const id = c.req.param('id');
-  return c.json({ message: 'Update shipping ' + id });
-});
-
-shippingRouter.delete('/:id', (c) => {
-  const id = c.req.param('id');
-  return c.json({ message: 'Delete shipping ' + id });
+shippingRouter.post('/labels', async (c) => {
+  const tenantId = c.get('tenantId' as any) as string;
+  const service = new ShippingService(tenantId);
+  const body = await c.req.json();
+  try {
+    const label = await service.createLabel(body);
+    return successResponse(c, label, {}, HttpStatus.CREATED);
+  } catch (err: any) {
+    return errorResponse(c, HttpStatus.BAD_REQUEST, 'LABEL_FAILED', err.message);
+  }
 });

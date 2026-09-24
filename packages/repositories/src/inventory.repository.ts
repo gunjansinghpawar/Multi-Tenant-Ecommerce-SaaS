@@ -8,7 +8,19 @@ export class InventoryRepository extends BaseRepository {
     super(tenantId);
   }
 
+  private async verifyVariantOwnership(variantId: string) {
+    if (!this.tenantId) return;
+    const variant = await this.db.productVariant.findFirst({
+      where: { id: variantId, product: { tenantId: this.tenantId } },
+      select: { id: true }
+    });
+    if (!variant) {
+      throw new Error(`TENANT ISOLATION VIOLATION: Inventory IDOR prevented for variant ${variantId}`);
+    }
+  }
+
   async findByVariantId(productVariantId: string, options?: FindManyOptions) {
+    await this.verifyVariantOwnership(productVariantId);
     return this.db.inventoryLevel.findFirst({ 
       where: { 
         productVariantId,
@@ -18,6 +30,7 @@ export class InventoryRepository extends BaseRepository {
   }
 
   async update(productVariantId: string, data: Prisma.InventoryLevelUpdateInput) {
+    await this.verifyVariantOwnership(productVariantId);
     return this.db.inventoryLevel.update({
       where: { productVariantId },
       data,
@@ -26,6 +39,7 @@ export class InventoryRepository extends BaseRepository {
 
   // Atomic reservation update
   async reserveInventory(productVariantId: string, quantity: number) {
+    await this.verifyVariantOwnership(productVariantId);
     return this.db.inventoryLevel.update({
       where: { productVariantId },
       data: {
@@ -38,6 +52,7 @@ export class InventoryRepository extends BaseRepository {
 
   // Atomic reservation release
   async releaseReservation(productVariantId: string, quantity: number) {
+    await this.verifyVariantOwnership(productVariantId);
     return this.db.inventoryLevel.update({
       where: { productVariantId },
       data: {
@@ -50,6 +65,7 @@ export class InventoryRepository extends BaseRepository {
 
   // Atomic stock fulfillment
   async fulfillInventory(productVariantId: string, quantity: number) {
+    await this.verifyVariantOwnership(productVariantId);
     return this.db.inventoryLevel.update({
       where: { productVariantId },
       data: {
@@ -64,6 +80,7 @@ export class InventoryRepository extends BaseRepository {
   }
 
   async softDelete(productVariantId: string, actorId?: string, reason?: string) {
+    await this.verifyVariantOwnership(productVariantId);
     return this.db.inventoryLevel.update({ 
       where: { productVariantId },
       data: softDeleteData(actorId, reason)

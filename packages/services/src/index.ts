@@ -14,3 +14,5 @@ export * from "./deletion.service";
 export * from "./cache-invalidation.service";
 export * from "./checkout.service";
 export * from "./providers";
+export * from "./shipping.service";
+export * from "./notification.service";
