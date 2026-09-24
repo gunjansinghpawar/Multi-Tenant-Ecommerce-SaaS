@@ -1,6 +1,6 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { TenantRepository } from '@commercex/repositories';
-import { DeletionService } from '@commercex/services';
+import { TenantService, DeletionService } from '@commercex/services';
 import { successResponse, errorResponse } from '../../utils/response';
 import { HttpStatus } from '../../utils/http-status';
 import { getPaginationParams, buildPaginationMeta, buildPrismaQuery } from '@commercex/database';
@@ -104,11 +104,26 @@ tenantsRouter.post('/:id/purge', async (c) => {
 });
 
 tenantsRouter.post('/', async (c) => {
-  // Mock create
-  return successResponse(c, { message: 'Tenant created (STUB)' }, {}, HttpStatus.CREATED);
+  const service = new TenantService();
+  const body = await c.req.json();
+  
+  try {
+    const tenant = await service.createTenant(body);
+    return successResponse(c, tenant, {}, HttpStatus.CREATED);
+  } catch (err: any) {
+    return errorResponse(c, HttpStatus.BAD_REQUEST, 'CREATE_FAILED', err.message);
+  }
 });
 
 tenantsRouter.put('/:id', async (c) => {
-  // Mock update
-  return successResponse(c, { message: 'Tenant updated (STUB)' });
+  const id = c.req.param('id');
+  const service = new TenantService();
+  const body = await c.req.json();
+  
+  try {
+    const tenant = await service.updateTenant(id, body);
+    return successResponse(c, tenant);
+  } catch (err: any) {
+    return errorResponse(c, HttpStatus.BAD_REQUEST, 'UPDATE_FAILED', err.message);
+  }
 });

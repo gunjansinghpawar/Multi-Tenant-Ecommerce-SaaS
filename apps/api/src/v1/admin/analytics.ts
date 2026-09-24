@@ -1,4 +1,5 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
+import { prisma } from '@commercex/database';
 import { successResponse } from '../../utils/response';
 // import { tenantMiddleware, authGuard } from '../../middlewares/core';
 import { idempotencyMiddleware } from '../../middlewares/idempotency';
@@ -106,30 +107,48 @@ const postAnalyticsRoute = createRoute({
 analyticsRouter.use('/', rbacGuard(['analytics.read']));
 analyticsRouter.use(idempotencyMiddleware);
 
-analyticsRouter.openapi(getAnalyticsRoute, (c) => {
+analyticsRouter.openapi(getAnalyticsRoute, async (c) => {
   const { pageSize, cursor, sortBy, sortOrder, eventType, startDate, endDate } = c.req.valid('query');
-  const tenantId = c.get('tenantId');
+  const tenantId = c.get('tenantId' as any) as string;
 
-  // Stub data
-  const data = [
-    { id: 'evt_1', eventType: eventType || 'PAGE_VIEW', createdAt: new Date().toISOString() }
-  ];
+  const where: any = { tenantId };
+  if (eventType) where.eventType = eventType;
+  if (startDate || endDate) {
+    where.createdAt = {};
+    if (startDate) where.createdAt.gte = new Date(startDate);
+    if (endDate) where.createdAt.lte = new Date(endDate);
+  }
 
-  return successResponse(c, data, { 
-    pagination: { pageSize, nextCursor: 'dummy_cursor' },
+  const events = await prisma.analyticsEvent.findMany({
+    where,
+    take: pageSize ? parseInt(pageSize) : 25,
+    skip: cursor ? 1 : 0,
+    cursor: cursor ? { id: cursor } : undefined,
+    orderBy: {
+      [sortBy || 'createdAt']: sortOrder || 'desc',
+    }
+  });
+
+  const nextCursor = events.length > 0 ? events[events.length - 1].id : null;
+
+  return successResponse(c, events, { 
+    pagination: { pageSize, nextCursor },
     sorting: { sortBy, sortOrder },
     filters: { eventType, startDate, endDate }
   }) as any;
 });
 
-analyticsRouter.openapi(postAnalyticsRoute, (c) => {
-  const { eventType } = c.req.valid('json');
+analyticsRouter.openapi(postAnalyticsRoute, async (c) => {
+  const { eventType, ...rest } = c.req.valid('json');
+  const tenantId = c.get('tenantId' as any) as string;
   
-  const newEvent = {
-    id: `evt_${Date.now()}`,
-    eventType,
-    createdAt: new Date().toISOString()
-  };
+  const newEvent = await prisma.analyticsEvent.create({
+    data: {
+      tenantId,
+      eventType,
+      metadata: rest,
+    }
+  });
 
   return successResponse(c, newEvent, {}, HttpStatus.CREATED) as any;
 });

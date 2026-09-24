@@ -5,3 +5,6 @@ export * from "./tenant.repository";
 export * from "./product.repository";
 export * from "./order.repository";
 export * from "./inventory.repository";
+export * from "./category.repository";
+export * from "./customer.repository";
+export * from "./theme.repository";

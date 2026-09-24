@@ -1,6 +1,6 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { ProductRepository } from '@commercex/repositories';
-import { DeletionService } from '@commercex/services';
+import { ProductService, DeletionService } from '@commercex/services';
 import { successResponse, errorResponse } from '../../utils/response';
 import { HttpStatus } from '../../utils/http-status';
 import { tenantMiddleware, authGuard } from '../../middlewares/core';
@@ -93,11 +93,28 @@ adminProductsRouter.post('/:id/restore', rbacGuard(['products.delete']), async (
 });
 
 adminProductsRouter.post('/', rbacGuard(['products.create']), async (c) => {
-  // Mock create
-  return successResponse(c, { message: 'Product created (STUB)' }, {}, HttpStatus.CREATED);
+  const tenantId = c.get('tenantId' as any) as string;
+  const service = new ProductService(tenantId);
+  const body = await c.req.json();
+
+  try {
+    const product = await service.createProduct(body);
+    return successResponse(c, product, {}, HttpStatus.CREATED);
+  } catch (error: any) {
+    return errorResponse(c, HttpStatus.BAD_REQUEST, 'CREATE_FAILED', error.message);
+  }
 });
 
 adminProductsRouter.put('/:id', rbacGuard(['products.update']), async (c) => {
-  // Mock update
-  return successResponse(c, { message: 'Product updated (STUB)' });
+  const tenantId = c.get('tenantId' as any) as string;
+  const id = c.req.param('id');
+  const service = new ProductService(tenantId);
+  const body = await c.req.json();
+
+  try {
+    const product = await service.updateProduct(id, body);
+    return successResponse(c, product);
+  } catch (error: any) {
+    return errorResponse(c, HttpStatus.BAD_REQUEST, 'UPDATE_FAILED', error.message);
+  }
 });

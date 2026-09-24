@@ -1,5 +1,6 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { OrderRepository } from '@commercex/repositories';
+import { OrderService } from '@commercex/services';
 import { successResponse, errorResponse } from '../../utils/response';
 import { HttpStatus } from '../../utils/http-status';
 import { tenantMiddleware, authGuard } from '../../middlewares/core';
@@ -49,11 +50,38 @@ ordersRouter.get('/:id', rbacGuard(['orders.read']), async (c) => {
 });
 
 ordersRouter.post('/', rbacGuard(['orders.create']), async (c) => {
-  return successResponse(c, { message: 'Create order (STUB)' }, {}, HttpStatus.CREATED);
+  const tenantId = c.get('tenantId' as any) as string;
+  const service = new OrderService(tenantId);
+  const body = await c.req.json();
+  
+  try {
+    const order = await service.createOrder(body);
+    return successResponse(c, order, {}, HttpStatus.CREATED);
+  } catch (error: any) {
+    return errorResponse(c, HttpStatus.BAD_REQUEST, 'CREATE_FAILED', error.message);
+  }
 });
 
 ordersRouter.put('/:id', rbacGuard(['orders.update']), async (c) => {
-  return successResponse(c, { message: 'Update order (STUB)' });
+  const tenantId = c.get('tenantId' as any) as string;
+  const id = c.req.param('id');
+  const service = new OrderService(tenantId);
+  const body = await c.req.json();
+
+  try {
+    let order;
+    if (body.status) {
+      order = await service.updateOrderStatus(id, body.status);
+    } else {
+      // For general updates, we would use a more generic update method
+      // which we will delegate to the repository.
+      const repo = new OrderRepository(tenantId);
+      order = await repo.update(id, body);
+    }
+    return successResponse(c, order);
+  } catch (error: any) {
+    return errorResponse(c, HttpStatus.BAD_REQUEST, 'UPDATE_FAILED', error.message);
+  }
 });
 
 ordersRouter.delete('/:id', rbacGuard(['orders.delete']), async (c) => {
