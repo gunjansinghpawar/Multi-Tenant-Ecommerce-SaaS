@@ -54,6 +54,16 @@ export async function getProductByIdAction(productId: string) {
   }
 }
 
+export async function getProductFormDataAction(tenantId?: string) {
+  try {
+    const response = await fetchApi(`/admin/products/form-data`);
+    return { success: true, data: response.data };
+  } catch (error: any) {
+    console.error("Failed to get product form data:", error);
+    return { success: false, error: error.message || "Failed to get product form data" };
+  }
+}
+
 export async function createProductAction(data: any) {
   try {
     const response = await fetchApi(`/admin/products`, {

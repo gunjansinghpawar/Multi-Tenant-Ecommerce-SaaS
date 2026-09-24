@@ -36,12 +36,7 @@ import { logoutAction } from "../../actions/auth.actions";
 
 // Removed dummy currentUser and stores
 
-const dummyNotifications = [
-  { id: "1", title: "New Order", description: "Order #1234 was placed successfully.", time: "10 mins ago", read: false },
-  { id: "2", title: "System Update", description: "CommerceX platform will undergo maintenance at 2 AM EST.", time: "1 hr ago", read: true },
-];
-
-export function Topbar({ user }: { user?: any }) {
+export function Topbar({ user, notifications = [] }: { user?: any, notifications?: any[] }) {
   const { toggleSidebar } = useSidebar();
   const pathname = usePathname();
   const router = useRouter();
@@ -120,7 +115,7 @@ export function Topbar({ user }: { user?: any }) {
         </Button>
 
         {/* Notifications */}
-        <NotificationDrawer notifications={dummyNotifications} />
+        <NotificationDrawer notifications={notifications} />
         
         <ThemeToggle />
 

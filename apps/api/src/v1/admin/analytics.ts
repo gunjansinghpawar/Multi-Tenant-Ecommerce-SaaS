@@ -138,6 +138,41 @@ analyticsRouter.openapi(getAnalyticsRoute, async (c) => {
   }) as any;
 });
 
+const getDashboardRoute = createRoute({
+  method: 'get',
+  path: '/dashboard',
+  summary: 'Get dashboard metrics',
+  description: 'Retrieve real-time store metrics and recent orders for the tenant.',
+  responses: {
+    200: {
+      content: {
+        'application/json': {
+          schema: StandardResponseSchema(z.object({
+            metrics: z.any(),
+            recentOrders: z.any(),
+            recentActivity: z.any()
+          }))
+        }
+      },
+      description: 'Dashboard data retrieved successfully'
+    }
+  }
+});
+
+import { StoreService } from '@commercex/services';
+
+analyticsRouter.openapi(getDashboardRoute, async (c) => {
+  const tenantId = c.get('tenantId' as any) as string;
+  
+  const [metrics, recentOrders, recentActivity] = await Promise.all([
+    StoreService.getMetrics(tenantId),
+    StoreService.getRecentOrders(tenantId),
+    StoreService.getRecentActivity(tenantId)
+  ]);
+
+  return successResponse(c, { metrics, recentOrders, recentActivity }) as any;
+});
+
 analyticsRouter.openapi(postAnalyticsRoute, async (c) => {
   const { eventType, ...rest } = c.req.valid('json');
   const tenantId = c.get('tenantId' as any) as string;

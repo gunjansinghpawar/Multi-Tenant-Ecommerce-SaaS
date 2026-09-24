@@ -13,11 +13,7 @@ type TeamMember = {
   status: "Active" | "Invited";
 };
 
-const mockTeam: TeamMember[] = [
-  { id: "1", name: "Alice Smith", email: "alice@store.com", role: "Owner", status: "Active" },
-  { id: "2", name: "Bob Johnson", email: "bob@store.com", role: "Manager", status: "Active" },
-  { id: "3", name: "Carol White", email: "carol@store.com", role: "Support", status: "Invited" },
-];
+import { apiClient } from "../../../lib/api-client";
 
 const columns: ColumnDef<TeamMember>[] = [
   {
@@ -62,7 +58,10 @@ const columns: ColumnDef<TeamMember>[] = [
   },
 ];
 
-export default function TeamMembersPage() {
+export default async function TeamMembersPage() {
+  const { data } = await apiClient.get('/admin/team');
+  const teamMembers = data || [];
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -77,7 +76,7 @@ export default function TeamMembersPage() {
 
       <DataTable 
         columns={columns} 
-        data={mockTeam} 
+        data={teamMembers} 
         searchKey="email" 
       />
     </div>

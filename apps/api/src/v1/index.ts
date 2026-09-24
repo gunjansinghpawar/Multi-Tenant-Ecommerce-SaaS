@@ -22,6 +22,9 @@ import { themesRouter } from './admin/themes';
 import { analyticsRouter } from './admin/analytics';
 import { notificationsApi } from './admin/notifications';
 import { settingsRouter } from './admin/settings';
+import { teamRouter } from './admin/team';
+import { activityRouter } from './admin/activity';
+import { whatsappRouter } from './admin/whatsapp';
 
 // --- Platform / Super Admin Routers ---
 import { tenantsRouter } from './platform/tenants';
@@ -55,6 +58,9 @@ admin.route('/themes', themesRouter);
 admin.route('/analytics', analyticsRouter);
 admin.route('/notifications', notificationsApi);
 admin.route('/settings', settingsRouter);
+admin.route('/team', teamRouter);
+admin.route('/activity', activityRouter);
+admin.route('/whatsapp', whatsappRouter);
 apiV1.route('/admin', admin);
 
 // --- 3. SUPER ADMIN API (/api/v1/platform) ---

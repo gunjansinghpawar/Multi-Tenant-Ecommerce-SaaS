@@ -1,7 +1,5 @@
 import React from "react";
-import { prisma } from "@commercex/database";
-import { cookies } from "next/headers";
-import { createServerSupabaseClient } from "@commercex/auth";
+import { getProductByIdAction } from "../../../../actions/product.actions";
 import { notFound } from "next/navigation";
 import { Card, CardHeader, CardTitle, CardContent, Badge, Button, Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@commercex/ui";
 import Link from "next/link";
@@ -11,41 +9,13 @@ import Image from "next/image";
 export default async function ViewProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = await params;
   const cookieStore = await cookies();
-  const client = createServerSupabaseClient(cookieStore);
-  const { data: { user } } = await client.auth.getUser();
+  const productRes = await getProductByIdAction(resolvedParams.slug);
 
-  if (!user) return notFound();
+  if (!productRes.success || !productRes.data) {
+    return notFound();
+  }
 
-  const dbUser = await prisma.user.findUnique({
-    where: { email: user.email },
-    include: { memberships: true }
-  });
-
-  if (!dbUser || dbUser.memberships.length === 0) return notFound();
-
-  const tenantId = dbUser.memberships[0].tenantId;
-
-  const product = await prisma.product.findFirst({
-    where: { 
-      tenantId,
-      slug: resolvedParams.slug
-    },
-    include: {
-      variants: { include: { attributeValues: { include: { attributeValue: { include: { attribute: true } } } }, inventory: true } },
-      seo: true,
-      images: { orderBy: { sortOrder: 'asc' } },
-      videos: { orderBy: { sortOrder: 'asc' } },
-      documents: true,
-      threeDAssets: true,
-      category: true,
-      secondaryCategories: true,
-      collections: true,
-      tags: true,
-      brand: true
-    }
-  });
-
-  if (!product || product.tenantId !== tenantId) return notFound();
+  const product = productRes.data;
 
   const getStatusColor = (status: string) => {
     switch(status) {

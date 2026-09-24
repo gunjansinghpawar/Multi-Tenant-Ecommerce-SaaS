@@ -44,6 +44,128 @@ adminProductsRouter.get('/', rbacGuard(['products.read']), async (c) => {
   });
 });
 
+adminProductsRouter.get('/form-data', rbacGuard(['products.read']), async (c) => {
+  const tenantId = c.get('tenantId' as any) as string;
+  const { prisma } = require('@commercex/database');
+  
+  try {
+    const [categories, attributes, warehouses] = await Promise.all([
+      prisma.category.findMany({ where: { tenantId } }),
+      prisma.productAttribute.findMany({ where: { tenantId } }),
+      prisma.warehouse.findMany({ where: { tenantId } })
+    ]);
+    return successResponse(c, { categories, attributes, warehouses });
+  } catch (error: any) {
+    return errorResponse(c, HttpStatus.INTERNAL_SERVER_ERROR, 'FETCH_FAILED', error.message);
+  }
+});
+
+adminProductsRouter.post('/bulk', rbacGuard(['products.update']), async (c) => {
+  const tenantId = c.get('tenantId' as any) as string;
+  const { prisma } = require('@commercex/database');
+  const { QueueService } = require('@commercex/queue');
+  const body = await c.req.json();
+  const { action, productIds } = body;
+
+  try {
+    const jobRecord = await prisma.backgroundJob.create({
+      data: {
+        queue: "product-bulk-ops",
+        payload: { action, productIds } as any,
+        status: "PENDING",
+        tenantId,
+        jobType: "BULK",
+        totalRecords: productIds.length
+      }
+    });
+
+    await QueueService.enqueue('product-bulk-ops', `bulk-${action.toLowerCase()}`, {
+      action,
+      productIds,
+      tenantId,
+      recordId: jobRecord.id
+    }, {
+      jobId: jobRecord.id
+    });
+
+    return successResponse(c, { jobId: jobRecord.id, status: jobRecord.status });
+  } catch (error: any) {
+    return errorResponse(c, HttpStatus.INTERNAL_SERVER_ERROR, 'BULK_ENQUEUE_FAILED', error.message);
+  }
+});
+
+adminProductsRouter.post('/export', rbacGuard(['products.read']), async (c) => {
+  const tenantId = c.get('tenantId' as any) as string;
+  const userId = c.get('userId' as any) as string;
+  const { prisma } = require('@commercex/database');
+  const { QueueService } = require('@commercex/queue');
+  const body = await c.req.json();
+  const { filters } = body;
+
+  try {
+    const jobRecord = await prisma.backgroundJob.create({
+      data: {
+        queue: "product-exports",
+        payload: { filters } as any,
+        status: "PENDING",
+        tenantId,
+        jobType: "EXPORT",
+      }
+    });
+
+    await QueueService.enqueue('product-exports', `export-${jobRecord.id}`, {
+      filters,
+      tenantId,
+      recordId: jobRecord.id,
+      userId
+    }, {
+      jobId: jobRecord.id
+    });
+
+    return successResponse(c, { jobId: jobRecord.id, status: jobRecord.status });
+  } catch (error: any) {
+    return errorResponse(c, HttpStatus.INTERNAL_SERVER_ERROR, 'EXPORT_FAILED', error.message);
+  }
+});
+
+adminProductsRouter.post('/import', rbacGuard(['products.create']), async (c) => {
+  const tenantId = c.get('tenantId' as any) as string;
+  const userId = c.get('userId' as any) as string;
+  const { prisma } = require('@commercex/database');
+  const { QueueService } = require('@commercex/queue');
+  const body = await c.req.json();
+  const { csvData } = body;
+
+  if (!csvData) {
+    return errorResponse(c, HttpStatus.BAD_REQUEST, 'BAD_REQUEST', 'No CSV data provided');
+  }
+
+  try {
+    const jobRecord = await prisma.backgroundJob.create({
+      data: {
+        queue: "product-imports",
+        payload: { size: csvData.length } as any,
+        status: "PENDING",
+        tenantId,
+        jobType: "IMPORT",
+      }
+    });
+
+    await QueueService.enqueue('product-imports', `import-${jobRecord.id}`, {
+      csvData,
+      tenantId,
+      recordId: jobRecord.id,
+      userId
+    }, {
+      jobId: jobRecord.id
+    });
+
+    return successResponse(c, { jobId: jobRecord.id, status: jobRecord.status });
+  } catch (error: any) {
+    return errorResponse(c, HttpStatus.INTERNAL_SERVER_ERROR, 'IMPORT_FAILED', error.message);
+  }
+});
+
 adminProductsRouter.get('/:id', rbacGuard(['products.read']), async (c) => {
   const tenantId = c.get('tenantId' as any) as string;
   const id = c.req.param('id');

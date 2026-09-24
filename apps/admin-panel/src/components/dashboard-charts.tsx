@@ -23,26 +23,10 @@ import {
 } from "recharts";
 import { useTheme } from "next-themes";
 
-const revenueData = [
-  { name: "Jan", total: 12000 },
-  { name: "Feb", total: 15000 },
-  { name: "Mar", total: 18000 },
-  { name: "Apr", total: 16000 },
-  { name: "May", total: 21000 },
-  { name: "Jun", total: 25000 },
-  { name: "Jul", total: 22000 },
-  { name: "Aug", total: 31000 },
-  { name: "Sep", total: 28000 },
-  { name: "Oct", total: 35000 },
-  { name: "Nov", total: 42000 },
-  { name: "Dec", total: 48000 },
-];
-
-const ordersData = [
-  { name: "Jan", orders: 120 }, { name: "Feb", orders: 150 }, { name: "Mar", orders: 180 },
-  { name: "Apr", orders: 160 }, { name: "May", orders: 210 }, { name: "Jun", orders: 250 },
-  { name: "Jul", orders: 220 }, { name: "Aug", orders: 310 }, { name: "Sep", orders: 280 },
-];
+interface DashboardChartsProps {
+  revenueData: { name: string; total: number }[];
+  ordersData: { name: string; orders: number }[];
+}
 
 const CustomTooltip = ({ active, payload, label, prefix = "" }: any) => {
   if (active && payload && payload.length) {
@@ -58,7 +42,7 @@ const CustomTooltip = ({ active, payload, label, prefix = "" }: any) => {
   return null;
 };
 
-export function DashboardCharts() {
+export function DashboardCharts({ revenueData, ordersData }: DashboardChartsProps) {
   const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
   

@@ -4,19 +4,14 @@ import React from "react";
 import { PageHeader, DataTable } from "@commercex/ui";
 import { ColumnDef } from "@tanstack/react-table";
 
+import { apiClient } from "../../../lib/api-client";
+
 type StoreActivity = {
   id: string;
   action: string;
-  user: string;
-  date: string;
+  actorEmail: string;
+  createdAt: string;
 };
-
-const mockActivity: StoreActivity[] = [
-  { id: "1", action: "Updated Store Branding", user: "alice@store.com", date: "2026-07-26 15:45:00" },
-  { id: "2", action: "Invited bob@store.com", user: "alice@store.com", date: "2026-07-26 14:20:11" },
-  { id: "3", action: "Deleted Product 'Widget A'", user: "bob@store.com", date: "2026-07-25 10:15:33" },
-  { id: "4", action: "Processed Refund #9921", user: "carol@store.com", date: "2026-07-24 09:30:00" },
-];
 
 const columns: ColumnDef<StoreActivity>[] = [
   {
@@ -25,17 +20,20 @@ const columns: ColumnDef<StoreActivity>[] = [
     cell: ({ row }) => <div className="font-medium">{row.original.action}</div>,
   },
   {
-    accessorKey: "user",
+    accessorKey: "actorEmail",
     header: "Performed By",
   },
   {
-    accessorKey: "date",
+    accessorKey: "createdAt",
     header: "Date & Time",
-    cell: ({ row }) => <div className="text-muted-foreground text-sm">{row.original.date}</div>,
+    cell: ({ row }) => <div className="text-muted-foreground text-sm">{new Date(row.original.createdAt).toLocaleString()}</div>,
   },
 ];
 
-export default function ActivityLogPage() {
+export default async function ActivityLogPage() {
+  const { data } = await apiClient.get('/admin/activity');
+  const activityLogs = data || [];
+
   return (
     <div className="space-y-6">
       <PageHeader 
@@ -45,7 +43,7 @@ export default function ActivityLogPage() {
 
       <DataTable 
         columns={columns} 
-        data={mockActivity} 
+        data={activityLogs} 
         searchKey="action" 
       />
     </div>
