@@ -1,4 +1,3 @@
-"use client";
 
 import React from "react";
 import { PageHeader, DataTable, Button } from "@commercex/ui";
@@ -13,7 +12,7 @@ type TeamMember = {
   status: "Active" | "Invited";
 };
 
-import { apiClient } from "../../../lib/api-client";
+import { fetchApi } from "../../../lib/api-client";
 
 const columns: ColumnDef<TeamMember>[] = [
   {
@@ -59,7 +58,7 @@ const columns: ColumnDef<TeamMember>[] = [
 ];
 
 export default async function TeamMembersPage() {
-  const { data } = await apiClient.get('/admin/team');
+  const { data } = await fetchApi('/admin/team');
   const teamMembers = data || [];
 
   return (

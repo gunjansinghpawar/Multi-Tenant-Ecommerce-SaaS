@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import { createServerSupabaseClient } from "@commercex/auth";
-import { env } from "@commercex/config";
+import { getEnv } from "@commercex/config";
 
+const env = getEnv();
 const API_BASE_URL = env.NEXT_PUBLIC_APP_URL ? `${env.NEXT_PUBLIC_APP_URL}/api/v1` : 'http://localhost:3001/api/v1';
 
 export async function fetchApi(endpoint: string, options: RequestInit = {}) {

@@ -8,7 +8,6 @@ import Image from "next/image";
 
 export default async function ViewProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const resolvedParams = await params;
-  const cookieStore = await cookies();
   const productRes = await getProductByIdAction(resolvedParams.slug);
 
   if (!productRes.success || !productRes.data) {

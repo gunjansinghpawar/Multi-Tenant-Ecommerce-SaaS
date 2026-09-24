@@ -23,10 +23,10 @@ import {
 } from "lucide-react";
 import { OrdersTable } from "../../components/orders-table";
 import { DashboardCharts } from "../../components/dashboard-charts";
-import { apiClient } from "../../lib/api-client";
+import { fetchApi } from "../../lib/api-client";
 
 export default async function TenantAdminDashboard() {
-  const { data } = await apiClient.get('/admin/analytics/dashboard');
+  const { data } = await fetchApi('/admin/analytics/dashboard');
   const metrics = data?.metrics || {
     revenue: 0, orders: 0, customers: 0, products: 0, visitors: 0, conversion: 0,
     inventoryValue: 0, marketingROI: 0, seoScore: 0, securityScore: 0, performanceScore: 0,

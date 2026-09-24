@@ -1,10 +1,9 @@
-"use client";
 
 import React from "react";
 import { PageHeader, DataTable } from "@commercex/ui";
 import { ColumnDef } from "@tanstack/react-table";
 
-import { apiClient } from "../../../lib/api-client";
+import { fetchApi } from "../../../lib/api-client";
 
 type StoreActivity = {
   id: string;
@@ -31,7 +30,7 @@ const columns: ColumnDef<StoreActivity>[] = [
 ];
 
 export default async function ActivityLogPage() {
-  const { data } = await apiClient.get('/admin/activity');
+  const { data } = await fetchApi('/admin/activity');
   const activityLogs = data || [];
 
   return (

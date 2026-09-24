@@ -1,4 +1,3 @@
-"use client";
 
 import React from "react";
 import { 
@@ -9,10 +8,10 @@ import {
   CardContent
 } from "@commercex/ui";
 import { SendIcon, CheckCircle2Icon, EyeIcon, BanknoteIcon } from "lucide-react";
-import { apiClient } from "../../../../lib/api-client";
+import { fetchApi } from "../../../../lib/api-client";
 
 export default async function AnalyticsPage() {
-  const { data: analytics = {} } = await apiClient.get('/admin/whatsapp/analytics');
+  const { data: analytics = {} } = await fetchApi('/admin/whatsapp/analytics');
 
   return (
     <div className="space-y-6">
