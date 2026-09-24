@@ -11,9 +11,13 @@
   },
   "dependencies": {
     "@commercex/api": "*",
+    "@commercex/auth": "*",
     "@commercex/config": "*",
+    "@commercex/database": "*",
     "@commercex/middleware": "*",
+    "@commercex/repositories": "*",
     "@commercex/security": "*",
+    "@commercex/services": "*",
     "@commercex/types": "*",
     "@hono/node-server": "^1.13.8",
     "@hono/zod-openapi": "^1.6.0",

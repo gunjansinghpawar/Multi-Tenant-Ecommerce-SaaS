@@ -56,7 +56,7 @@ export default function CategoriesPage() {
     if (res.success && res.data) {
       setCategories(res.data);
     } else {
-      toast.error(res.error || "Failed to load categories");
+      toast({ title: "Error", description: res.error || "Failed to load categories", variant: "destructive" });
     }
     setIsLoading(false);
   };
@@ -74,11 +74,11 @@ export default function CategoriesPage() {
     }
 
     if (res.success) {
-      toast.success(editingCategory ? "Category updated successfully" : "Category created successfully");
+      toast({ title: "Success", description: editingCategory ? "Category updated successfully" : "Category created successfully" });
       setIsSheetOpen(false);
       loadCategories();
     } else {
-      toast.error(res.error || "Failed to save category");
+      toast({ title: "Error", description: res.error || "Failed to save category", variant: "destructive" });
     }
   };
 

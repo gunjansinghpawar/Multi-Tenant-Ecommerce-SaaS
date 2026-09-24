@@ -355,7 +355,7 @@ export default function AdminProductsPage() {
       id: "actions",
       cell: ({ row }) => (
         <EntityRowActions 
-          id={row.original.slug} 
+          id={row.original.id} 
           entityName="Product" 
           onAction={handleAction}
           isDeleted={row.original.isDeleted}

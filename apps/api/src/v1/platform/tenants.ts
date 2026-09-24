@@ -4,12 +4,12 @@ import { DeletionService } from '@commercex/services';
 import { successResponse, errorResponse } from '../../utils/response';
 import { HttpStatus } from '../../utils/http-status';
 import { getPaginationParams, buildPaginationMeta, buildPrismaQuery } from '@commercex/database';
-import { authGuard } from '../../middlewares/core';
+// import { authGuard } from '../../middlewares/core';
 
 export const tenantsRouter = new OpenAPIHono();
 
 // Super Admin requires authentication but doesn't require tenant context
-tenantsRouter.use('*', authGuard);
+// Global middleware is applied in v1/index.ts
 
 tenantsRouter.get('/', async (c) => {
   const repo = new TenantRepository();
@@ -56,7 +56,7 @@ tenantsRouter.get('/:id', async (c) => {
 
 tenantsRouter.delete('/:id', async (c) => {
   const id = c.req.param('id');
-  const actorId = c.get('userId');
+  const actorId = c.get('userId' as any) as string;
   
   try {
     const deletedTenant = await DeletionService.softDelete('Tenant', id, actorId, 'Platform admin soft delete');
@@ -79,7 +79,7 @@ tenantsRouter.get('/:id/deletion-impact', async (c) => {
 
 tenantsRouter.post('/:id/restore', async (c) => {
   const id = c.req.param('id');
-  const actorId = c.get('userId');
+  const actorId = c.get('userId' as any) as string;
   
   try {
     const restoredTenant = await DeletionService.restore('Tenant', id, actorId);

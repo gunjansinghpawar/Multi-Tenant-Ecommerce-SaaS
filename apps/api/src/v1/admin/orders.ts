@@ -4,14 +4,14 @@ import { successResponse, errorResponse } from '../../utils/response';
 import { HttpStatus } from '../../utils/http-status';
 import { tenantMiddleware, authGuard } from '../../middlewares/core';
 import { getPaginationParams, buildPaginationMeta, buildPrismaQuery } from '@commercex/database';
+import { rbacGuard } from '../../middlewares/rbac';
 
 export const ordersRouter = new OpenAPIHono();
 
-ordersRouter.use('*', authGuard);
-ordersRouter.use('*', tenantMiddleware);
+// Global middleware is applied in v1/index.ts
 
-ordersRouter.get('/', async (c) => {
-  const tenantId = c.get('tenantId');
+ordersRouter.get('/', rbacGuard(['orders.read']), async (c) => {
+  const tenantId = c.get('tenantId' as any) as string;
   const repo = new OrderRepository(tenantId);
   const query = c.req.query();
   
@@ -35,8 +35,8 @@ ordersRouter.get('/', async (c) => {
   });
 });
 
-ordersRouter.get('/:id', async (c) => {
-  const tenantId = c.get('tenantId');
+ordersRouter.get('/:id', rbacGuard(['orders.read']), async (c) => {
+  const tenantId = c.get('tenantId' as any) as string;
   const id = c.req.param('id');
   const repo = new OrderRepository(tenantId);
 
@@ -48,19 +48,19 @@ ordersRouter.get('/:id', async (c) => {
   return successResponse(c, order);
 });
 
-ordersRouter.post('/', async (c) => {
+ordersRouter.post('/', rbacGuard(['orders.create']), async (c) => {
   return successResponse(c, { message: 'Create order (STUB)' }, {}, HttpStatus.CREATED);
 });
 
-ordersRouter.put('/:id', async (c) => {
+ordersRouter.put('/:id', rbacGuard(['orders.update']), async (c) => {
   return successResponse(c, { message: 'Update order (STUB)' });
 });
 
-ordersRouter.delete('/:id', async (c) => {
+ordersRouter.delete('/:id', rbacGuard(['orders.delete']), async (c) => {
   // We generally don't delete orders, but if we do, it's a soft-delete
-  const tenantId = c.get('tenantId');
+  const tenantId = c.get('tenantId' as any) as string;
   const id = c.req.param('id');
-  const actorId = c.get('userId');
+  const actorId = c.get('userId' as any) as string;
   const repo = new OrderRepository(tenantId);
 
   try {

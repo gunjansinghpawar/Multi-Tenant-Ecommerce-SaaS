@@ -850,7 +850,7 @@ export async function getProductPreDeleteMetadata(productId: string) {
       success: true, 
       data: {
         name: product.name,
-        sku: product.sku,
+        sku: product.variants[0]?.sku || '',
         variantCount,
         inventoryCount,
         orderReferencesCount

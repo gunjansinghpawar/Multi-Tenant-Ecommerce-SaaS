@@ -34,6 +34,11 @@ export const globalErrorHandler: ErrorHandler = (err, c) => {
     if (err.name === 'ZodError') {
       return errorResponse(c, HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDATION_ERROR', 'Invalid request parameters', (err as any).errors);
     }
+    
+    // Security Errors
+    if (err.message && err.message.includes('TENANT ISOLATION VIOLATION')) {
+      return errorResponse(c, HttpStatus.FORBIDDEN, 'TENANT_ISOLATION_VIOLATION', 'You do not have permission to access or modify this resource.');
+    }
 
     // Default 500
     return errorResponse(

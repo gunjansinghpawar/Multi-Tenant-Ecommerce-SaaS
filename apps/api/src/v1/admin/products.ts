@@ -4,16 +4,15 @@ import { DeletionService } from '@commercex/services';
 import { successResponse, errorResponse } from '../../utils/response';
 import { HttpStatus } from '../../utils/http-status';
 import { tenantMiddleware, authGuard } from '../../middlewares/core';
+import { rbacGuard } from '../../middlewares/rbac';
 import { getPaginationParams, buildPaginationMeta, buildPrismaQuery } from '@commercex/database';
 
 export const adminProductsRouter = new OpenAPIHono();
 
-// Apply middleware
-adminProductsRouter.use('*', authGuard);
-adminProductsRouter.use('*', tenantMiddleware);
+// Global middleware is applied in v1/index.ts
 
-adminProductsRouter.get('/', async (c) => {
-  const tenantId = c.get('tenantId');
+adminProductsRouter.get('/', rbacGuard(['products.read']), async (c) => {
+  const tenantId = c.get('tenantId' as any) as string;
   const repo = new ProductRepository(tenantId);
   
   // Parse query parameters
@@ -45,8 +44,8 @@ adminProductsRouter.get('/', async (c) => {
   });
 });
 
-adminProductsRouter.get('/:id', async (c) => {
-  const tenantId = c.get('tenantId');
+adminProductsRouter.get('/:id', rbacGuard(['products.read']), async (c) => {
+  const tenantId = c.get('tenantId' as any) as string;
   const id = c.req.param('id');
   const repo = new ProductRepository(tenantId);
 
@@ -58,9 +57,9 @@ adminProductsRouter.get('/:id', async (c) => {
   return successResponse(c, product);
 });
 
-adminProductsRouter.delete('/:id', async (c) => {
+adminProductsRouter.delete('/:id', rbacGuard(['products.delete']), async (c) => {
   const id = c.req.param('id');
-  const actorId = c.get('userId');
+  const actorId = c.get('userId' as any) as string;
   
   try {
     const deletedProduct = await DeletionService.softDelete('Product', id, actorId, 'Admin soft delete');
@@ -81,9 +80,9 @@ adminProductsRouter.get('/:id/deletion-impact', async (c) => {
   }
 });
 
-adminProductsRouter.post('/:id/restore', async (c) => {
+adminProductsRouter.post('/:id/restore', rbacGuard(['products.delete']), async (c) => {
   const id = c.req.param('id');
-  const actorId = c.get('userId');
+  const actorId = c.get('userId' as any) as string;
   
   try {
     const restoredProduct = await DeletionService.restore('Product', id, actorId);
@@ -93,12 +92,12 @@ adminProductsRouter.post('/:id/restore', async (c) => {
   }
 });
 
-adminProductsRouter.post('/', async (c) => {
+adminProductsRouter.post('/', rbacGuard(['products.create']), async (c) => {
   // Mock create
   return successResponse(c, { message: 'Product created (STUB)' }, {}, HttpStatus.CREATED);
 });
 
-adminProductsRouter.put('/:id', async (c) => {
+adminProductsRouter.put('/:id', rbacGuard(['products.update']), async (c) => {
   // Mock update
   return successResponse(c, { message: 'Product updated (STUB)' });
 });

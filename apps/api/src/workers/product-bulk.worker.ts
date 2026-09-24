@@ -1,7 +1,6 @@
 import { Job } from "bullmq";
 import { QueueService } from "@commercex/queue";
 import { prisma } from "@commercex/database";
-import { BulkActionType } from "apps/admin-panel/src/actions/product-bulk.actions"; // We'll just define the type inline to avoid circular deps
 
 type ActionType = 'ACTIVATE' | 'DEACTIVATE' | 'ARCHIVE' | 'RESTORE' | 'DELETE';
 

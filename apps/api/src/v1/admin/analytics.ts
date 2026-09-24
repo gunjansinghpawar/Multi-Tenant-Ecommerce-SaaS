@@ -1,9 +1,10 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
 import { successResponse } from '../../utils/response';
-import { tenantMiddleware, authGuard } from '../../middlewares/core';
+// import { tenantMiddleware, authGuard } from '../../middlewares/core';
 import { idempotencyMiddleware } from '../../middlewares/idempotency';
 import { PaginationSchema, createSortSchema, IdempotencyHeaderSchema } from '../../utils/query-schemas';
 import { HttpStatus } from '../../utils/http-status';
+import { rbacGuard } from '../../middlewares/rbac';
 
 export type AppEnv = {
   Variables: {
@@ -101,8 +102,8 @@ const postAnalyticsRoute = createRoute({
 });
 
 // We can chain middlewares before the handler
-analyticsRouter.use(authGuard);
-analyticsRouter.use(tenantMiddleware);
+// Global middleware is applied in v1/index.ts
+analyticsRouter.use('/', rbacGuard(['analytics.read']));
 analyticsRouter.use(idempotencyMiddleware);
 
 analyticsRouter.openapi(getAnalyticsRoute, (c) => {

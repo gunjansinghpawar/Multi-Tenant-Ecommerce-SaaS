@@ -485,6 +485,18 @@ export function TemplatesManager() {
   const [smsActive, setSmsActive] = useState(false);
   const [waActive, setWaActive] = useState(false);
 
+  const selectedEvent = events.find((e) => e.id === selectedEventId) ?? events[0];
+
+  // Filtered event list
+  const filteredEvents = events.filter((e) => {
+    const matchesCategory = categoryFilter === "All" || e.category === categoryFilter;
+    const matchesSearch =
+      !searchQuery ||
+      e.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      e.id.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
+
   // Generate mock data for Handlebars variables in preview
   const getPreviewHtml = useCallback(() => {
     if (!emailData.content) return '<div style="color: #9ca3af; text-align: center; font-family: sans-serif; padding-top: 2rem;">No HTML content</div>';
@@ -527,17 +539,7 @@ export function TemplatesManager() {
     return html;
   }, [emailData.content, selectedEvent]);
 
-  // Filtered event list
-  const filteredEvents = events.filter((e) => {
-    const matchesCategory = categoryFilter === "All" || e.category === categoryFilter;
-    const matchesSearch =
-      !searchQuery ||
-      e.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      e.id.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
 
-  const selectedEvent = events.find((e) => e.id === selectedEventId) ?? events[0];
 
   const loadTemplates = useCallback(async (eventId: string) => {
     setLoading(true);

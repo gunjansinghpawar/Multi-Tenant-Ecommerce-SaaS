@@ -4,13 +4,14 @@ import { zValidator } from '@hono/zod-validator';
 import { prisma } from '@commercex/database';
 import { encryptCredentials } from '@commercex/utils';
 import { QueueService } from '@commercex/queue';
+import { rbacGuard } from '../../middlewares/rbac';
 
 const getTenantId = (c: Context) => c.get('tenantId' as never) as string;
 
 const notificationsApi = new Hono();
 
 // Fetch Providers
-notificationsApi.get('/providers', async (c) => {
+notificationsApi.get('/providers', rbacGuard(['notifications.read']), async (c) => {
   const tenantId = getTenantId(c);
   
   const providers = await prisma.notificationProvider.findMany({
@@ -27,7 +28,7 @@ notificationsApi.get('/providers', async (c) => {
 });
 
 // Create Provider
-notificationsApi.post('/providers', zValidator('json', z.object({
+notificationsApi.post('/providers', rbacGuard(['notifications.update']), zValidator('json', z.object({
   channel: z.enum(['EMAIL', 'SMS', 'WHATSAPP']),
   code: z.string(),
   name: z.string(),
@@ -54,7 +55,7 @@ notificationsApi.post('/providers', zValidator('json', z.object({
 });
 
 // Update Provider Settings (Settings model)
-notificationsApi.put('/settings', zValidator('json', z.object({
+notificationsApi.put('/settings', rbacGuard(['notifications.update']), zValidator('json', z.object({
   emailEnabled: z.boolean(),
   smsEnabled: z.boolean(),
   whatsappEnabled: z.boolean(),
@@ -80,7 +81,7 @@ notificationsApi.put('/settings', zValidator('json', z.object({
 });
 
 // Get Settings
-notificationsApi.get('/settings', async (c) => {
+notificationsApi.get('/settings', rbacGuard(['notifications.read']), async (c) => {
   const tenantId = getTenantId(c);
   let settings = await prisma.notificationSettings.findUnique({ where: { tenantId } });
   
@@ -92,7 +93,7 @@ notificationsApi.get('/settings', async (c) => {
 });
 
 // Get Logs
-notificationsApi.get('/logs', async (c) => {
+notificationsApi.get('/logs', rbacGuard(['notifications.read']), async (c) => {
   const tenantId = getTenantId(c);
   
   const logs = await prisma.notificationLog.findMany({
@@ -105,7 +106,7 @@ notificationsApi.get('/logs', async (c) => {
 });
 
 // Send Test Notification
-notificationsApi.post('/test', zValidator('json', z.object({
+notificationsApi.post('/test', rbacGuard(['notifications.update']), zValidator('json', z.object({
   channel: z.enum(['EMAIL', 'SMS', 'WHATSAPP']),
   to: z.string(),
   subject: z.string().optional(),

@@ -1,4 +1,4 @@
-import { prisma, softDeleteData, restoreData, freeUniqueConstraint } from '@commercex/database';
+import { prisma as globalPrisma, createTenantScopedClient, softDeleteData, restoreData, freeUniqueConstraint } from '@commercex/database';
 import { AuditService } from './audit.service';
 import { CacheInvalidationService } from './cache-invalidation.service';
 
@@ -44,10 +44,13 @@ export class DeletionService {
     entityName: 'Tenant' | 'Store' | 'Product' | 'User',
     id: string,
     actorId: string,
-    reason?: string
+    reason?: string,
+    tenantId?: string
   ) {
+    const db = tenantId ? createTenantScopedClient(globalPrisma, tenantId) : globalPrisma;
+    
     // 1. Check if entity exists
-    const modelDelegate = (prisma as any)[entityName.toLowerCase()];
+    const modelDelegate = (db as any)[entityName.toLowerCase()];
     const record = await modelDelegate.findUnique({ where: { id } });
     
     if (!record) {
@@ -59,7 +62,7 @@ export class DeletionService {
     }
 
     // 2. Perform the update in a transaction
-    return await prisma.$transaction(async (tx: any) => {
+    return await (db as any).$transaction(async (tx: any) => {
       // Soft-delete the main entity
       const updateData: any = { ...softDeleteData(actorId, reason), status: 'DELETED' };
       
@@ -110,9 +113,11 @@ export class DeletionService {
   static async restore(
     entityName: 'Tenant' | 'Store' | 'Product' | 'User',
     id: string,
-    actorId: string
+    actorId: string,
+    tenantId?: string
   ) {
-    const modelDelegate = (prisma as any)[entityName.toLowerCase()];
+    const db = tenantId ? createTenantScopedClient(globalPrisma, tenantId) : globalPrisma;
+    const modelDelegate = (db as any)[entityName.toLowerCase()];
     const record = await modelDelegate.findUnique({ where: { id } });
 
     if (!record || !record.isDeleted) {
@@ -159,8 +164,10 @@ export class DeletionService {
    */
   static async getDeletionImpact(
     entityName: 'Tenant' | 'Store' | 'Product' | 'User',
-    id: string
+    id: string,
+    tenantId?: string
   ) {
+    const db = tenantId ? createTenantScopedClient(globalPrisma, tenantId) : globalPrisma;
     const impact: Record<string, any> = {
       target: { entity: entityName, id },
       willBeSoftDeleted: [],
@@ -171,7 +178,7 @@ export class DeletionService {
     const dependencies = DEPENDENCY_REGISTRY[entityName] || [];
     
     for (const dep of dependencies) {
-      const count = await (prisma as any)[dep.model.toLowerCase()].count({
+      const count = await (db as any)[dep.model.toLowerCase()].count({
         where: { [dep.foreignKey]: id, isDeleted: false }
       });
 

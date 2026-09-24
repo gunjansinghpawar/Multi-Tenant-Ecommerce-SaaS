@@ -12,3 +12,5 @@ export * from "./tenant-resolver";
 export * from "./audit.service";
 export * from "./deletion.service";
 export * from "./cache-invalidation.service";
+export * from "./checkout.service";
+export * from "./providers";
