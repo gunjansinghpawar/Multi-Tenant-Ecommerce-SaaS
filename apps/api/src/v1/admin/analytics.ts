@@ -1,9 +1,11 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi';
+import { prisma } from '@commercex/database';
 import { successResponse } from '../../utils/response';
-import { tenantMiddleware, authGuard } from '../../middlewares/core';
+// import { tenantMiddleware, authGuard } from '../../middlewares/core';
 import { idempotencyMiddleware } from '../../middlewares/idempotency';
 import { PaginationSchema, createSortSchema, IdempotencyHeaderSchema } from '../../utils/query-schemas';
 import { HttpStatus } from '../../utils/http-status';
+import { rbacGuard } from '../../middlewares/rbac';
 
 export type AppEnv = {
   Variables: {
@@ -101,34 +103,87 @@ const postAnalyticsRoute = createRoute({
 });
 
 // We can chain middlewares before the handler
-analyticsRouter.use(authGuard);
-analyticsRouter.use(tenantMiddleware);
+// Global middleware is applied in v1/index.ts
+analyticsRouter.use('/', rbacGuard(['analytics.read']));
 analyticsRouter.use(idempotencyMiddleware);
 
-analyticsRouter.openapi(getAnalyticsRoute, (c) => {
+analyticsRouter.openapi(getAnalyticsRoute, async (c) => {
   const { pageSize, cursor, sortBy, sortOrder, eventType, startDate, endDate } = c.req.valid('query');
-  const tenantId = c.get('tenantId');
+  const tenantId = c.get('tenantId' as any) as string;
 
-  // Stub data
-  const data = [
-    { id: 'evt_1', eventType: eventType || 'PAGE_VIEW', createdAt: new Date().toISOString() }
-  ];
+  const where: any = { tenantId };
+  if (eventType) where.eventType = eventType;
+  if (startDate || endDate) {
+    where.createdAt = {};
+    if (startDate) where.createdAt.gte = new Date(startDate);
+    if (endDate) where.createdAt.lte = new Date(endDate);
+  }
 
-  return successResponse(c, data, { 
-    pagination: { pageSize, nextCursor: 'dummy_cursor' },
+  const events = await prisma.analyticsEvent.findMany({
+    where,
+    take: pageSize ? parseInt(pageSize) : 25,
+    skip: cursor ? 1 : 0,
+    cursor: cursor ? { id: cursor } : undefined,
+    orderBy: {
+      [sortBy || 'createdAt']: sortOrder || 'desc',
+    }
+  });
+
+  const nextCursor = events.length > 0 ? events[events.length - 1].id : null;
+
+  return successResponse(c, events, { 
+    pagination: { pageSize, nextCursor },
     sorting: { sortBy, sortOrder },
     filters: { eventType, startDate, endDate }
   }) as any;
 });
 
-analyticsRouter.openapi(postAnalyticsRoute, (c) => {
-  const { eventType } = c.req.valid('json');
+const getDashboardRoute = createRoute({
+  method: 'get',
+  path: '/dashboard',
+  summary: 'Get dashboard metrics',
+  description: 'Retrieve real-time store metrics and recent orders for the tenant.',
+  responses: {
+    200: {
+      content: {
+        'application/json': {
+          schema: StandardResponseSchema(z.object({
+            metrics: z.any(),
+            recentOrders: z.any(),
+            recentActivity: z.any()
+          }))
+        }
+      },
+      description: 'Dashboard data retrieved successfully'
+    }
+  }
+});
+
+import { StoreService } from '@commercex/services';
+
+analyticsRouter.openapi(getDashboardRoute, async (c) => {
+  const tenantId = c.get('tenantId' as any) as string;
   
-  const newEvent = {
-    id: `evt_${Date.now()}`,
-    eventType,
-    createdAt: new Date().toISOString()
-  };
+  const [metrics, recentOrders, recentActivity] = await Promise.all([
+    StoreService.getMetrics(tenantId),
+    StoreService.getRecentOrders(tenantId),
+    StoreService.getRecentActivity(tenantId)
+  ]);
+
+  return successResponse(c, { metrics, recentOrders, recentActivity }) as any;
+});
+
+analyticsRouter.openapi(postAnalyticsRoute, async (c) => {
+  const { eventType, ...rest } = c.req.valid('json');
+  const tenantId = c.get('tenantId' as any) as string;
+  
+  const newEvent = await prisma.analyticsEvent.create({
+    data: {
+      tenantId,
+      eventType,
+      metadata: rest,
+    }
+  });
 
   return successResponse(c, newEvent, {}, HttpStatus.CREATED) as any;
 });

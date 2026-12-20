@@ -28,19 +28,11 @@ export function MediaPicker({ isOpen, onClose }: { isOpen: boolean, onClose: () 
             <button className="flex items-center text-sm w-full p-2 hover:bg-slate-200 rounded-md"><FolderIcon className="mr-2 h-4 w-4 text-slate-400" /> Banners</button>
             <button className="flex items-center text-sm w-full p-2 hover:bg-slate-200 rounded-md"><FolderIcon className="mr-2 h-4 w-4 text-slate-400" /> Logos</button>
           </div>
-          <div className="flex-1 p-6 overflow-y-auto bg-slate-100/50">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-              {[1,2,3,4,5,6,7,8].map(i => (
-                <div key={i} className="group relative aspect-square bg-white border rounded-lg overflow-hidden hover:border-primary cursor-pointer transition-all">
-                  <div className="absolute inset-0 bg-slate-100 flex flex-col items-center justify-center text-slate-400">
-                    <ImageIcon className="h-8 w-8 mb-2" />
-                    <span className="text-xs">img_{i}.png</span>
-                  </div>
-                  <div className="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <Button size="sm">Select</Button>
-                  </div>
-                </div>
-              ))}
+          <div className="flex-1 p-6 flex flex-col items-center justify-center bg-slate-100/50">
+            <div className="text-center text-muted-foreground flex flex-col items-center">
+              <ImageIcon className="h-12 w-12 mb-4 opacity-20" />
+              <p>No media found</p>
+              <p className="text-xs mt-1">Upload images to get started</p>
             </div>
           </div>
         </CardContent>

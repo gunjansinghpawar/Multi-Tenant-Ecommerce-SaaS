@@ -37,6 +37,6 @@ export class UserService extends BaseService {
 
   async deleteUser(id: string) {
     console.log(`[UserService] Deleting user: ${id}`);
-    return this.userRepository.delete(id);
+    return this.userRepository.purge(id);
   }
 }

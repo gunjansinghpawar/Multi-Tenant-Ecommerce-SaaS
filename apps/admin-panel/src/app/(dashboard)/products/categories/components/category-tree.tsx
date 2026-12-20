@@ -12,6 +12,12 @@ export type CategoryNodeData = {
   slug: string;
   productsCount: number;
   isActive: boolean;
+  parentId?: string;
+  description?: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  bannerUrl?: string;
+  iconUrl?: string;
   children?: CategoryNodeData[];
 };
 

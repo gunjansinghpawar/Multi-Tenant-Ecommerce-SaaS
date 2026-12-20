@@ -1,133 +1,197 @@
 "use client";
 
-import React, { useEffect, useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
+import React, { useState } from "react";
 import { 
+  Button, 
+  Tabs, 
+  TabsContent, 
+  TabsList, 
+  TabsTrigger,
+  Label,
   Card,
-  Button,
-  Form,
-  RHFInput,
-  useToast
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Switch
 } from "@commercex/ui";
-import { getTenantSettingsAction, updateTenantSettingsAction } from "../../../actions/settings.actions";
-import { Loader2 } from "lucide-react";
+import { SettingsIcon, BellIcon, PaletteIcon, GlobeIcon } from "lucide-react";
 
-const generalSettingsSchema = z.object({
-  storeName: z.string().min(2, "Store name must be at least 2 characters").max(50),
-  companyName: z.string().max(100).optional().nullable(),
-  supportEmail: z.string().email("Invalid email address").optional().nullable(),
-  phone: z.string().max(20).optional().nullable(),
-});
+export default function SettingsPage() {
+  const [isSaving, setIsSaving] = useState(false);
 
-type GeneralSettingsValues = z.infer<typeof generalSettingsSchema>;
-
-export default function GeneralSettingsPage() {
-  const [isPending, startTransition] = useTransition();
-  const [isLoading, setIsLoading] = useState(true);
-  const { toast } = useToast();
-
-  const form = useForm<GeneralSettingsValues>({
-    resolver: zodResolver(generalSettingsSchema),
-    defaultValues: {
-      storeName: "",
-      companyName: "",
-      supportEmail: "",
-      phone: "",
-    },
-  });
-
-  useEffect(() => {
-    async function loadSettings() {
-      try {
-        const settings = await getTenantSettingsAction();
-        if (settings) {
-          form.reset({
-            storeName: settings.storeName || "",
-            companyName: settings.companyName || "",
-            supportEmail: settings.supportEmail || "",
-            phone: settings.phone || "",
-          });
-        }
-      } catch (error) {
-        toast({ title: "Error", description: "Failed to load settings", variant: "destructive" });
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    loadSettings();
-  }, [form, toast]);
-
-  const onSubmit = (data: GeneralSettingsValues) => {
-    startTransition(async () => {
-      try {
-        await updateTenantSettingsAction(data);
-        toast({ title: "Success", description: "Settings saved successfully." });
-      } catch (error) {
-        toast({ title: "Error", description: "Failed to save settings.", variant: "destructive" });
-      }
-    });
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSaving(true);
+    setTimeout(() => setIsSaving(false), 1000);
   };
-
-  if (isLoading) {
-    return <div className="flex h-48 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
-  }
 
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-medium">General</h3>
-        <p className="text-sm text-muted-foreground">
-          Update your store's primary identity information.
+        <h1 className="text-3xl font-bold tracking-tight">App Settings</h1>
+        <p className="text-muted-foreground">
+          Manage your interface preferences and notification settings.
         </p>
       </div>
-      <div className="border-t border-border"></div>
 
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-          
-          <section className="flex flex-col md:flex-row gap-6 md:gap-12">
-            <div className="md:w-1/3">
-              <h4 className="font-medium text-sm">Store Name</h4>
-              <p className="text-sm text-muted-foreground mt-1">This is your store's visible name. It will be used in emails and invoices.</p>
-            </div>
-            <div className="md:w-2/3">
-              <Card className="p-4 space-y-4">
-                <RHFInput name="storeName" inputProps={{ placeholder: "e.g. Acme Corp" }} />
-              </Card>
-            </div>
-          </section>
+      <Tabs defaultValue="preferences" className="w-full">
+        <TabsList className="mb-4">
+          <TabsTrigger value="preferences" className="flex items-center gap-2">
+            <SettingsIcon className="h-4 w-4" />
+            Preferences
+          </TabsTrigger>
+          <TabsTrigger value="notifications" className="flex items-center gap-2">
+            <BellIcon className="h-4 w-4" />
+            Notifications
+          </TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="preferences">
+          <Card>
+            <form onSubmit={handleSave}>
+              <CardHeader>
+                <CardTitle>Interface Preferences</CardTitle>
+                <CardDescription>
+                  Customize how CommerceX looks and feels on your device.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <Label className="text-base flex items-center gap-2">
+                        <PaletteIcon className="h-4 w-4" />
+                        Theme
+                      </Label>
+                      <p className="text-sm text-muted-foreground">
+                        Select your preferred color theme.
+                      </p>
+                    </div>
+                    <Select defaultValue="system">
+                      <SelectTrigger className="w-[180px]">
+                        <SelectValue placeholder="Select theme" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="light">Light</SelectItem>
+                        <SelectItem value="dark">Dark</SelectItem>
+                        <SelectItem value="system">System</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-          <div className="border-t border-border"></div>
-
-          <section className="flex flex-col md:flex-row gap-6 md:gap-12">
-            <div className="md:w-1/3">
-              <h4 className="font-medium text-sm">Company Details</h4>
-              <p className="text-sm text-muted-foreground mt-1">Legal company name and contact info.</p>
-            </div>
-            <div className="md:w-2/3">
-              <Card className="p-4 space-y-4">
-                <RHFInput name="companyName" label="Legal Company Name" inputProps={{ placeholder: "Acme Corporation Ltd." }} />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <RHFInput name="supportEmail" label="Support Email" inputProps={{ type: "email", placeholder: "support@acme.com" }} />
-                  <RHFInput name="phone" label="Phone Number" inputProps={{ placeholder: "+1 (555) 000-0000" }} />
+                  <div className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <Label className="text-base flex items-center gap-2">
+                        <GlobeIcon className="h-4 w-4" />
+                        Language & Region
+                      </Label>
+                      <p className="text-sm text-muted-foreground">
+                        Select the language used in the dashboard.
+                      </p>
+                    </div>
+                    <Select defaultValue="en">
+                      <SelectTrigger className="w-[180px]">
+                        <SelectValue placeholder="Select language" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="en">English (US)</SelectItem>
+                        <SelectItem value="es">Español</SelectItem>
+                        <SelectItem value="fr">Français</SelectItem>
+                        <SelectItem value="de">Deutsch</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-              </Card>
-            </div>
-          </section>
 
-          <div className="flex justify-end gap-4 pt-4">
-            <Button type="button" variant="outline" onClick={() => form.reset()} disabled={isPending}>
-              Discard
-            </Button>
-            <Button type="submit" disabled={isPending}>
-              {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Save Changes
-            </Button>
-          </div>
-        </form>
-      </Form>
+              </CardContent>
+              <CardFooter className="flex justify-end gap-2 border-t px-6 py-4">
+                <Button variant="outline" type="button">Reset</Button>
+                <Button type="submit" disabled={isSaving}>
+                  {isSaving ? "Saving..." : "Save Preferences"}
+                </Button>
+              </CardFooter>
+            </form>
+          </Card>
+        </TabsContent>
+        
+        <TabsContent value="notifications">
+          <Card>
+            <form onSubmit={handleSave}>
+              <CardHeader>
+                <CardTitle>Notification Settings</CardTitle>
+                <CardDescription>
+                  Choose what you want to be notified about.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                
+                <div className="space-y-4">
+                  <h3 className="text-sm font-medium">Email Notifications</h3>
+                  <div className="grid gap-4">
+                    <div className="flex items-center justify-between rounded-lg border p-4">
+                      <div className="space-y-0.5">
+                        <Label>New Orders</Label>
+                        <p className="text-sm text-muted-foreground">
+                          Receive an email when a new order is placed.
+                        </p>
+                      </div>
+                      <Switch defaultChecked />
+                    </div>
+                    <div className="flex items-center justify-between rounded-lg border p-4">
+                      <div className="space-y-0.5">
+                        <Label>Low Inventory</Label>
+                        <p className="text-sm text-muted-foreground">
+                          Receive an email when a product stock falls below the threshold.
+                        </p>
+                      </div>
+                      <Switch defaultChecked />
+                    </div>
+                    <div className="flex items-center justify-between rounded-lg border p-4">
+                      <div className="space-y-0.5">
+                        <Label>Platform Updates</Label>
+                        <p className="text-sm text-muted-foreground">
+                          Receive emails about CommerceX new features and maintenance.
+                        </p>
+                      </div>
+                      <Switch defaultChecked />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-4 pt-4">
+                  <h3 className="text-sm font-medium">Push Notifications</h3>
+                  <div className="grid gap-4">
+                    <div className="flex items-center justify-between rounded-lg border p-4">
+                      <div className="space-y-0.5">
+                        <Label>New Messages</Label>
+                        <p className="text-sm text-muted-foreground">
+                          Get a push notification when a customer sends a message.
+                        </p>
+                      </div>
+                      <Switch defaultChecked />
+                    </div>
+                  </div>
+                </div>
+
+              </CardContent>
+              <CardFooter className="flex justify-end gap-2 border-t px-6 py-4">
+                <Button variant="outline" type="button">Reset</Button>
+                <Button type="submit" disabled={isSaving}>
+                  {isSaving ? "Saving..." : "Save Settings"}
+                </Button>
+              </CardFooter>
+            </form>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

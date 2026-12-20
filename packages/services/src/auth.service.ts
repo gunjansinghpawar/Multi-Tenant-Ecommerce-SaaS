@@ -25,6 +25,21 @@ export class AuthService {
       throw new Error(`Registration failed: ${error.message}`);
     }
 
+    // Ensure the user exists in our Prisma DB
+    try {
+      const existingUser = await prisma.user.findUnique({ where: { email: data.email } });
+      if (!existingUser) {
+        await prisma.user.create({
+          data: {
+            email: data.email,
+            name: data.name || data.email.split('@')[0],
+          }
+        });
+      }
+    } catch (dbError) {
+      console.error("Failed to sync user to database during registration", dbError);
+    }
+
     return authData;
   }
 

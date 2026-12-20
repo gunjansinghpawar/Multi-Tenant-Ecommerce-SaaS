@@ -14,56 +14,17 @@ import { PlusIcon, Download, Upload } from "lucide-react";
 import { CategoryTree, type CategoryNodeData } from "./components/category-tree";
 import { CategoryForm } from "./components/category-form";
 
-const initialCategories: CategoryNodeData[] = [
-  {
-    id: "cat-1",
-    name: "Clothing",
-    slug: "clothing",
-    productsCount: 145,
-    isActive: true,
-    children: [
-      {
-        id: "cat-1-1",
-        name: "Men",
-        slug: "clothing/men",
-        productsCount: 56,
-        isActive: true,
-        children: [
-          { id: "cat-1-1-1", name: "T-Shirts", slug: "clothing/men/t-shirts", productsCount: 30, isActive: true },
-          { id: "cat-1-1-2", name: "Jeans", slug: "clothing/men/jeans", productsCount: 26, isActive: true },
-        ]
-      },
-      {
-        id: "cat-1-2",
-        name: "Women",
-        slug: "clothing/women",
-        productsCount: 89,
-        isActive: true,
-      }
-    ]
-  },
-  {
-    id: "cat-2",
-    name: "Accessories",
-    slug: "accessories",
-    productsCount: 34,
-    isActive: true,
-    children: [
-      { id: "cat-2-1", name: "Watches", slug: "accessories/watches", productsCount: 12, isActive: true },
-      { id: "cat-2-2", name: "Bags", slug: "accessories/bags", productsCount: 22, isActive: true },
-    ]
-  },
-  {
-    id: "cat-3",
-    name: "Electronics",
-    slug: "electronics",
-    productsCount: 0,
-    isActive: false,
-  }
-];
+import { useToast } from "@commercex/ui";
+import { 
+  getCategoriesAction, 
+  createCategoryAction, 
+  updateCategoryAction 
+} from "../../../../actions/category.actions";
 
 export default function CategoriesPage() {
-  const [categories, setCategories] = useState<CategoryNodeData[]>(initialCategories);
+  const { toast } = useToast();
+  const [categories, setCategories] = useState<CategoryNodeData[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   
   // Sheet state
@@ -89,10 +50,36 @@ export default function CategoriesPage() {
     setIsSheetOpen(true);
   };
 
-  const handleFormSubmit = (values: any) => {
-    console.log("Saving category:", values);
-    setIsSheetOpen(false);
-    // Real implementation would save via server action or API
+  const loadCategories = async () => {
+    setIsLoading(true);
+    const res = await getCategoriesAction();
+    if (res.success && res.data) {
+      setCategories(res.data);
+    } else {
+      toast({ title: "Error", description: res.error || "Failed to load categories", variant: "destructive" });
+    }
+    setIsLoading(false);
+  };
+
+  React.useEffect(() => {
+    loadCategories();
+  }, []);
+
+  const handleFormSubmit = async (values: any) => {
+    let res;
+    if (editingCategory) {
+      res = await updateCategoryAction(editingCategory.id, values);
+    } else {
+      res = await createCategoryAction(values);
+    }
+
+    if (res.success) {
+      toast({ title: "Success", description: editingCategory ? "Category updated successfully" : "Category created successfully" });
+      setIsSheetOpen(false);
+      loadCategories();
+    } else {
+      toast({ title: "Error", description: res.error || "Failed to save category", variant: "destructive" });
+    }
   };
 
   const handleMoveNode = (draggedId: string, targetId: string) => {
@@ -173,14 +160,20 @@ export default function CategoriesPage() {
       )}
 
       {/* Category Tree Component */}
-      <CategoryTree 
-        data={categories}
-        selectedIds={selectedIds}
-        onSelectChange={setSelectedIds}
-        onEdit={handleEdit}
-        onAddSubcategory={handleAddSubcategory}
-        onMoveNode={handleMoveNode}
-      />
+      {isLoading ? (
+        <div className="flex items-center justify-center p-12 text-muted-foreground border rounded-lg bg-card">
+          Loading categories...
+        </div>
+      ) : (
+        <CategoryTree 
+          data={categories}
+          selectedIds={selectedIds}
+          onSelectChange={setSelectedIds}
+          onEdit={handleEdit}
+          onAddSubcategory={handleAddSubcategory}
+          onMoveNode={handleMoveNode}
+        />
+      )}
 
       <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
         <SheetContent className="sm:max-w-xl flex flex-col h-[100dvh]">

@@ -10,7 +10,7 @@ import {
 import {
   Mail, MessageSquare, Phone, Save, Zap, AlertCircle,
   Plus, ChevronRight, CheckCircle2, Search, ShieldAlert,
-  CreditCard, ShoppingCart, Bell
+  CreditCard, ShoppingCart, Bell, Monitor, Tablet, Smartphone
 } from "lucide-react";
 import {
   getTemplatesForEvent, saveTemplate, deleteTemplate, TemplateData,
@@ -35,6 +35,13 @@ interface NotificationEventDef {
 
 const BUILT_IN_EVENTS: NotificationEventDef[] = [
   // Auth
+  {
+    id: "TENANT_PROVISIONED",
+    name: "Tenant Provisioned",
+    description: "Sent when a new store/tenant is provisioned by the platform.",
+    variables: ["storeName", "loginUrl", "email", "tempPassword"],
+    category: "Auth",
+  },
   {
     id: "LOGIN_SUCCESS",
     name: "Login Successful",
@@ -267,9 +274,8 @@ function TestEventDialog({ open, onClose, event }: TestEventDialogProps) {
           )}
 
           {result && (
-            <div className={`p-4 rounded-lg text-sm border ${
-              result.success ? "bg-green-500/10 border-green-500/20 text-green-700 dark:text-green-400" : "bg-destructive/10 border-destructive/20 text-destructive"
-            }`}>
+            <div className={`p-4 rounded-lg text-sm border ${result.success ? "bg-green-500/10 border-green-500/20 text-green-700 dark:text-green-400" : "bg-destructive/10 border-destructive/20 text-destructive"
+              }`}>
               {result.success ? (
                 <div className="space-y-2">
                   <div className="font-semibold flex items-center gap-2">
@@ -469,6 +475,8 @@ export function TemplatesManager() {
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState<"EMAIL" | "SMS" | "WHATSAPP" | null>(null);
 
+  const [previewMode, setPreviewMode] = useState<"desktop" | "tablet" | "mobile">("desktop");
+
   const [emailData, setEmailData] = useState<TemplateData>({ subject: "", content: "" });
   const [smsData, setSmsData] = useState<TemplateData>({ content: "" });
   const [waData, setWaData] = useState<TemplateData>({ content: "" });
@@ -476,6 +484,8 @@ export function TemplatesManager() {
   const [emailActive, setEmailActive] = useState(false);
   const [smsActive, setSmsActive] = useState(false);
   const [waActive, setWaActive] = useState(false);
+
+  const selectedEvent = events.find((e) => e.id === selectedEventId) ?? events[0];
 
   // Filtered event list
   const filteredEvents = events.filter((e) => {
@@ -487,7 +497,49 @@ export function TemplatesManager() {
     return matchesCategory && matchesSearch;
   });
 
-  const selectedEvent = events.find((e) => e.id === selectedEventId) ?? events[0];
+  // Generate mock data for Handlebars variables in preview
+  const getPreviewHtml = useCallback(() => {
+    if (!emailData.content) return '<div style="color: #9ca3af; text-align: center; font-family: sans-serif; padding-top: 2rem;">No HTML content</div>';
+    
+    let html = emailData.content;
+    const mockData: Record<string, string> = {
+      storeName: 'Acme Store',
+      loginUrl: 'https://admin.acme.com',
+      email: 'admin@acme.com',
+      tempPassword: 'TempPassword123!',
+      name: 'John Doe',
+      otpCode: '123456',
+      expiryMins: '15',
+      verifyLink: 'https://acme.com/verify',
+      resetLink: 'https://acme.com/reset',
+      expiryHours: '24',
+      planName: 'Pro Plan',
+      amount: '$49.00',
+      currency: 'USD',
+      billingCycle: 'monthly',
+      nextBillingDate: 'Oct 1, 2026',
+      failureReason: 'Insufficient funds',
+      retryDate: 'Tomorrow',
+      updateCardLink: 'https://acme.com/billing',
+      customerName: 'Alice',
+      orderId: 'ORD-12345',
+      totalAmount: '$120.00',
+      orderLink: 'https://acme.com/orders/12345',
+      currentYear: new Date().getFullYear().toString(),
+    };
+
+    selectedEvent?.variables?.forEach((v) => {
+      const regex = new RegExp(`{{\\s*${v}\\s*}}`, 'g');
+      html = html.replace(regex, mockData[v] || `[${v}]`);
+    });
+
+    // Also replace currentYear if not in variables
+    html = html.replace(/{{\\s*currentYear\\s*}}/g, mockData.currentYear);
+
+    return html;
+  }, [emailData.content, selectedEvent]);
+
+
 
   const loadTemplates = useCallback(async (eventId: string) => {
     setLoading(true);
@@ -562,17 +614,15 @@ export function TemplatesManager() {
               <button
                 key={cat}
                 onClick={() => setCategoryFilter(cat)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all duration-200 ${
-                  categoryFilter === cat
-                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                    : "bg-card text-muted-foreground border-border hover:border-primary/50 hover:text-foreground"
-                }`}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all duration-200 ${categoryFilter === cat
+                  ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                  : "bg-card text-muted-foreground border-border hover:border-primary/50 hover:text-foreground"
+                  }`}
               >
                 {cat !== "All" && CATEGORY_ICONS[cat]}
                 {cat}
-                <span className={`ml-0.5 text-[10px] font-semibold rounded-full px-1.5 py-0.5 ${
-                  categoryFilter === cat ? "bg-white/20" : "bg-muted"
-                }`}>{count}</span>
+                <span className={`ml-0.5 text-[10px] font-semibold rounded-full px-1.5 py-0.5 ${categoryFilter === cat ? "bg-white/20" : "bg-muted"
+                  }`}>{count}</span>
               </button>
             );
           })}
@@ -604,7 +654,7 @@ export function TemplatesManager() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
 
         {/* Sidebar: Event List */}
-        <div className="md:col-span-1 space-y-1 max-h-[70vh] overflow-y-auto pr-1 custom-scrollbar">
+        <div className="md:col-span-1 space-y-1 h-[99vh] overflow-y-auto pr-1 custom-scrollbar">
           {filteredEvents.length === 0 ? (
             <div className="text-center py-8 text-sm text-muted-foreground">
               No events match your filter.
@@ -616,11 +666,10 @@ export function TemplatesManager() {
                 <button
                   key={event.id}
                   onClick={() => setSelectedEventId(event.id)}
-                  className={`w-full text-left px-3 py-3 rounded-xl transition-all duration-200 border group ${
-                    isSelected
-                      ? "bg-primary/5 border-primary/40 shadow-sm"
-                      : "bg-card border-transparent hover:bg-accent/60 hover:border-border"
-                  }`}
+                  className={`w-full text-left px-3 py-3 rounded-xl transition-all duration-200 border group ${isSelected
+                    ? "bg-primary/5 border-primary/40 shadow-sm"
+                    : "bg-card border-transparent hover:bg-accent/60 hover:border-border"
+                    }`}
                 >
                   <div className="flex items-start justify-between gap-1">
                     <div className="font-medium text-sm leading-tight">{event.name}</div>
@@ -643,7 +692,7 @@ export function TemplatesManager() {
 
         {/* Main Area: Editor */}
         <div className="md:col-span-3">
-          <Card className="flex flex-col min-h-[600px] shadow-md border-border/50 overflow-hidden">
+          <Card className="flex flex-col h-[99vh] shadow-lg border-border/50 overflow-hidden bg-background/50 backdrop-blur-sm">
 
             {/* Header */}
             <div className="p-6 border-b bg-muted/20">
@@ -747,13 +796,29 @@ export function TemplatesManager() {
                         />
                       </div>
                       <div className="space-y-1.5 flex-1 flex flex-col">
-                        <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">HTML Body</Label>
-                        <Textarea
-                          className="flex-1 min-h-[260px] font-mono text-xs resize-none"
-                          placeholder={"<html><body><h1>Hello {{name}}</h1>...</body></html>"}
-                          value={emailData.content}
-                          onChange={(e) => setEmailData((d) => ({ ...d, content: e.target.value }))}
-                        />
+                        <div className="flex items-center justify-between">
+                          <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">HTML Body & Preview</Label>
+                          <div className="flex bg-muted rounded-md p-0.5">
+                            <button onClick={() => setPreviewMode('desktop')} className={`p-1.5 rounded-sm ${previewMode === 'desktop' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground'}`}><Monitor className="h-3.5 w-3.5" /></button>
+                            <button onClick={() => setPreviewMode('tablet')} className={`p-1.5 rounded-sm ${previewMode === 'tablet' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground'}`}><Tablet className="h-3.5 w-3.5" /></button>
+                            <button onClick={() => setPreviewMode('mobile')} className={`p-1.5 rounded-sm ${previewMode === 'mobile' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground'}`}><Smartphone className="h-3.5 w-3.5" /></button>
+                          </div>
+                        </div>
+                        <div className="flex-1 grid grid-cols-1 xl:grid-cols-2 gap-4 h-full min-h-[500px]">
+                          <Textarea
+                            className="h-full font-mono text-xs resize-none bg-muted/30 focus:bg-background transition-colors"
+                            placeholder={"<html><body><h1>Hello {{name}}</h1>...</body></html>"}
+                            value={emailData.content}
+                            onChange={(e) => setEmailData((d) => ({ ...d, content: e.target.value }))}
+                          />
+                          <div className="border rounded-xl bg-[#f4f4f5] flex items-center justify-center overflow-hidden relative shadow-inner p-4">
+                            <iframe
+                              srcDoc={getPreviewHtml()}
+                              className={`bg-white transition-all duration-300 mx-auto ${previewMode === 'desktop' ? 'w-full h-full border rounded-lg' : previewMode === 'tablet' ? 'w-[768px] h-full border shadow-md rounded-xl' : 'w-[375px] h-[812px] max-h-[95%] border-8 border-gray-800 rounded-[2.5rem] shadow-2xl'}`}
+                              title="Email Preview"
+                            />
+                          </div>
+                        </div>
                       </div>
                     </div>
 

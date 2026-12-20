@@ -9,8 +9,9 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
+    "@commercex/types": "*",
     "@supabase/supabase-js": "^2.39.0",
-    "@commercex/types": "*"
+    "cloudinary": "^2.11.0"
   },
   "devDependencies": {
     "typescript": "^5.0.0"

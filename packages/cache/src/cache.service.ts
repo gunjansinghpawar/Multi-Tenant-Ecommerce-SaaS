@@ -8,6 +8,11 @@ const redisOptions: RedisOptions = {
 
 export const redis = new Redis(REDIS_URI, redisOptions);
 
+// Prevent unhandled connection errors from crashing the Node.js process
+redis.on('error', (err) => {
+  console.error('[ioredis] Connection error:', err.message);
+});
+
 export interface CacheDefinition<T> {
   keyPrefix: string;
   version: string | number;

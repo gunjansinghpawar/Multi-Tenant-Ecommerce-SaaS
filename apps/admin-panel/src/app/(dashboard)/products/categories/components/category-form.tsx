@@ -53,11 +53,13 @@ export function CategoryForm({ initialData, parentCategoryId, categories, onSubm
     defaultValues: {
       name: initialData?.name || "",
       slug: initialData?.slug || "",
-      description: "",
-      parentId: parentCategoryId || initialData?.id || "root", // Mock logic
+      description: initialData?.description || "",
+      parentId: parentCategoryId || initialData?.parentId || "root",
       isActive: initialData ? initialData.isActive : true,
-      metaTitle: "",
-      metaDescription: "",
+      metaTitle: initialData?.metaTitle || "",
+      metaDescription: initialData?.metaDescription || "",
+      bannerUrl: initialData?.bannerUrl || "",
+      iconUrl: initialData?.iconUrl || "",
     },
   });
 
@@ -87,15 +89,15 @@ export function CategoryForm({ initialData, parentCategoryId, categories, onSubm
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleFormSubmit)} className="flex flex-col h-full">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
-          <TabsList className="grid w-full grid-cols-3">
+      <form onSubmit={form.handleSubmit(handleFormSubmit)} className="flex flex-col h-full min-h-0">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0">
+          <TabsList className="grid w-full grid-cols-3 shrink-0">
             <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="media">Media</TabsTrigger>
             <TabsTrigger value="seo">SEO</TabsTrigger>
           </TabsList>
 
-          <div className="flex-1 overflow-y-auto py-4 space-y-4 px-1">
+          <div className="flex-1 overflow-y-auto py-4 space-y-4 px-1 min-h-0">
             <TabsContent value="general" className="space-y-4 m-0">
               <RHFInput 
                 name="name" 

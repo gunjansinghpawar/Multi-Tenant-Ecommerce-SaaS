@@ -9,6 +9,12 @@ dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@commercex/ui", "@commercex/services", "@commercex/repositories", "@commercex/auth"],
+  serverExternalPackages: ["mongoose", "bullmq", "@valkey/valkey-glide"],
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '10mb',
+    },
+  },
   async headers() {
     return [
       {
@@ -20,10 +26,10 @@ const nextConfig: NextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'origin-when-cross-origin' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-          { 
-            key: 'Content-Security-Policy', 
+          {
+            key: 'Content-Security-Policy',
             // Admin panel can afford to be stricter, but we still allow inline styles for Tailwind/React
-            value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https:; font-src 'self' data:; connect-src 'self' https:;" 
+            value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https:; font-src 'self' data:; connect-src 'self' https:;"
           }
         ],
       },

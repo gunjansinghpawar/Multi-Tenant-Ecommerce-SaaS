@@ -1,12 +1,13 @@
 import { OpenAPIHono, createRoute } from '@hono/zod-openapi';
 import { createWebhookMiddleware } from '../../middlewares/webhook';
 import { StripeMockProvider } from '../../webhooks/providers/stripe-provider';
+import { env } from '../../config/env';
 
 export const webhooksRouter = new OpenAPIHono();
 
 // Instantiate the provider (in production, the secret comes from env vars)
 const stripeProvider = new StripeMockProvider();
-const STRIPE_WEBHOOK_SECRET = 'whsec_dummy123';
+const STRIPE_WEBHOOK_SECRET = env.STRIPE_WEBHOOK_SECRET;
 
 const stripeWebhookRoute = createRoute({
   method: 'post',

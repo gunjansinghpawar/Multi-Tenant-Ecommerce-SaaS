@@ -31,8 +31,9 @@ import {
   CheckCircleIcon
 } from "lucide-react";
 
-export default function OrderDetailsPage({ params }: { params: { id: string } }) {
-  const orderId = params.id || "ORD-001";
+export default function OrderDetailsPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = React.use(params);
+  const orderId = id || "ORD-0000";
   
   return (
     <div className="space-y-6 max-w-7xl mx-auto">

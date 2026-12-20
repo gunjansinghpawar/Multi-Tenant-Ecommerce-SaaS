@@ -1,17 +1,17 @@
 import React from "react";
-import { 
-  Card, 
-  StatCard, 
+import {
+  Card,
+  StatCard,
   Button,
   PremiumStatCard,
   ProgressCard,
   SummaryCard,
   AuditTimeline
 } from "@commercex/ui";
-import { 
-  ShoppingCartIcon, 
-  PackageIcon, 
-  UsersIcon, 
+import {
+  ShoppingCartIcon,
+  PackageIcon,
+  UsersIcon,
   DollarSignIcon,
   PlusIcon,
   TagIcon,
@@ -21,13 +21,19 @@ import {
   TrendingUpIcon,
   SettingsIcon
 } from "lucide-react";
-import { StoreService } from "@commercex/services";
 import { OrdersTable } from "../../components/orders-table";
 import { DashboardCharts } from "../../components/dashboard-charts";
+import { fetchApi } from "../../lib/api-client";
 
 export default async function TenantAdminDashboard() {
-  const metrics = await StoreService.getMetrics();
-  const recentOrders = await StoreService.getRecentOrders();
+  const { data } = await fetchApi('/admin/analytics/dashboard');
+  const metrics = data?.metrics || {
+    revenue: 0, orders: 0, customers: 0, products: 0, visitors: 0, conversion: 0,
+    inventoryValue: 0, marketingROI: 0, seoScore: 0, securityScore: 0, performanceScore: 0,
+    storageUsedGB: 0, storageLimitGB: 10, liveVisitors: 0
+  };
+  const recentOrders = data?.recentOrders || [];
+  const recentActivity = data?.recentActivity || [];
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -38,16 +44,9 @@ export default async function TenantAdminDashboard() {
 
   const formatNumber = (num: number) => num.toLocaleString();
 
-  // Mock Recent Activity for Phase 1
-  const mockActivity = [
-    { id: 1, action: "Product Updated", actorEmail: "admin@store.com", resourceType: "Product", createdAt: new Date(Date.now() - 1000 * 60 * 30), details: { name: "Wireless Headphones" } },
-    { id: 2, action: "Order Refunded", actorEmail: "support@store.com", resourceType: "Order", createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2), details: { orderId: "ORD-9382" } },
-    { id: 3, action: "Settings Changed", actorEmail: "admin@store.com", resourceType: "Settings", createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24), details: { section: "General" } }
-  ];
-
   return (
     <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-500 pb-10">
-      
+
       {/* HEADER */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -99,12 +98,15 @@ export default async function TenantAdminDashboard() {
 
       {/* TIER 2: COMMAND CENTER */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
-        
+
         {/* LEFT/CENTER COLUMN (Primary Data & Charts) */}
         <div className="lg:col-span-5 space-y-6 flex flex-col">
           {/* Main Chart */}
           <div className="bg-card border rounded-xl p-1">
-             <DashboardCharts />
+            <DashboardCharts 
+              revenueData={metrics.chartData || []} 
+              ordersData={metrics.chartData || []} 
+            />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
@@ -149,7 +151,7 @@ export default async function TenantAdminDashboard() {
 
         {/* RIGHT COLUMN (Live & Actionable) */}
         <div className="lg:col-span-2 space-y-6">
-          
+
           {/* Live Visitors */}
           <Card className="p-6 overflow-hidden relative">
             <div className="absolute top-0 right-0 p-6 flex items-center justify-center">
@@ -188,12 +190,12 @@ export default async function TenantAdminDashboard() {
             <div className="flex items-center justify-between mb-6">
               <h3 className="font-semibold text-lg tracking-tight">Recent Activity</h3>
             </div>
-            <AuditTimeline logs={mockActivity as any} />
+            <AuditTimeline logs={recentActivity as any} />
             <Button variant="ghost" className="w-full mt-6 text-xs h-8 text-primary hover:text-primary">View Full Audit Log</Button>
           </Card>
 
           {/* System Tasks & Goals */}
-          <SummaryCard 
+          <SummaryCard
             title="Setup Tasks"
             data={[
               { label: "Connect Custom Domain", value: "Pending" },
@@ -208,30 +210,30 @@ export default async function TenantAdminDashboard() {
       <div>
         <h3 className="text-xl font-bold tracking-tight mb-4">Insights & Infrastructure</h3>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <ProgressCard 
-            title="Storage Usage" 
-            progress={(metrics.storageUsedGB / metrics.storageLimitGB) * 100} 
+          <ProgressCard
+            title="Storage Usage"
+            progress={(metrics.storageUsedGB / metrics.storageLimitGB) * 100}
             label={`${metrics.storageUsedGB}GB / ${metrics.storageLimitGB}GB`}
           />
-          <ProgressCard 
-            title="SEO Health Score" 
-            progress={metrics.seoScore} 
+          <ProgressCard
+            title="SEO Health Score"
+            progress={metrics.seoScore}
             label="Excellent"
             className="border-emerald-500/20"
           />
-          <ProgressCard 
-            title="Security Score" 
-            progress={metrics.securityScore} 
+          <ProgressCard
+            title="Security Score"
+            progress={metrics.securityScore}
             label="Optimal"
           />
-          <ProgressCard 
-            title="Performance Score" 
-            progress={metrics.performanceScore} 
+          <ProgressCard
+            title="Performance Score"
+            progress={metrics.performanceScore}
             label="Good"
           />
         </div>
       </div>
-      
+
     </div>
   );
 }

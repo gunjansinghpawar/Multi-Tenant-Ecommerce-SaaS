@@ -1,4 +1,3 @@
-"use client";
 
 import React from "react";
 import { 
@@ -9,8 +8,11 @@ import {
   CardContent
 } from "@commercex/ui";
 import { SendIcon, CheckCircle2Icon, EyeIcon, BanknoteIcon } from "lucide-react";
+import { fetchApi } from "../../../../lib/api-client";
 
-export default function AnalyticsPage() {
+export default async function AnalyticsPage() {
+  const { data: analytics = {} } = await fetchApi('/admin/whatsapp/analytics');
+
   return (
     <div className="space-y-6">
       <PageHeader 
@@ -25,8 +27,8 @@ export default function AnalyticsPage() {
             <SendIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">12,450</div>
-            <p className="text-xs text-muted-foreground">+18.1% from last month</p>
+            <div className="text-2xl font-bold">{analytics.messagesSent30d?.toLocaleString() || '0'}</div>
+            <p className="text-xs text-muted-foreground">+{analytics.messagesSentTrend || 0}% from last month</p>
           </CardContent>
         </Card>
 
@@ -36,8 +38,8 @@ export default function AnalyticsPage() {
             <CheckCircle2Icon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">98.4%</div>
-            <p className="text-xs text-muted-foreground">0.2% increase</p>
+            <div className="text-2xl font-bold text-green-600">{analytics.deliveryRate || 0}%</div>
+            <p className="text-xs text-muted-foreground">{analytics.deliveryRateTrend || 0}% increase</p>
           </CardContent>
         </Card>
 
@@ -47,8 +49,8 @@ export default function AnalyticsPage() {
             <EyeIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">76.2%</div>
-            <p className="text-xs text-muted-foreground">+5.4% from last month</p>
+            <div className="text-2xl font-bold text-blue-600">{analytics.readRate || 0}%</div>
+            <p className="text-xs text-muted-foreground">+{analytics.readRateTrend || 0}% from last month</p>
           </CardContent>
         </Card>
 
@@ -58,7 +60,7 @@ export default function AnalyticsPage() {
             <BanknoteIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">$142.50</div>
+            <div className="text-2xl font-bold">${analytics.estimatedCost?.toFixed(2) || '0.00'}</div>
             <p className="text-xs text-muted-foreground">Based on Meta pricing</p>
           </CardContent>
         </Card>

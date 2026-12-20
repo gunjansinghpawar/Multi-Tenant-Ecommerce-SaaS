@@ -9,17 +9,17 @@ export class SmtpProvider implements EmailProvider {
   constructor(code: string, credentials?: any, defaultFromEmail?: string) {
     this.code = code;
     
-    const host = credentials?.host || process.env.SMTP_HOST;
-    const port = credentials?.port || process.env.SMTP_PORT || 587;
-    const secure = credentials?.secure !== undefined ? credentials.secure : process.env.SMTP_SECURE === 'true';
-    const user = credentials?.user || process.env.SMTP_USER;
-    const pass = credentials?.pass || process.env.SMTP_PASS;
-
-    this.defaultFromEmail = defaultFromEmail || process.env.SMTP_FROM_EMAIL || 'noreply@localhost';
-    
-    if (!host || !user || !pass) {
-      console.warn(`[SmtpProvider] Missing required SMTP credentials for ${code}. Fallback to env also failed.`);
+    if (!credentials || !credentials.host || !credentials.user || !credentials.pass) {
+      throw new Error(`[SmtpProvider] Missing required SMTP credentials for ${code}.`);
     }
+
+    const host = credentials.host;
+    const port = credentials.port || 587;
+    const secure = credentials.secure !== undefined ? credentials.secure : false;
+    const user = credentials.user;
+    const pass = credentials.pass;
+
+    this.defaultFromEmail = defaultFromEmail || 'noreply@localhost';
 
     this.transporter = nodemailer.createTransport({
       host,

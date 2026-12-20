@@ -30,8 +30,9 @@ import {
   PlusIcon
 } from "lucide-react";
 
-export default function CustomerProfilePage({ params }: { params: { id: string } }) {
-  const customerId = params.id || "CUS-001";
+export default function CustomerProfilePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = React.use(params);
+  const customerId = id || "CUST-000";
   const [activeTab, setActiveTab] = useState("overview");
   
   return (

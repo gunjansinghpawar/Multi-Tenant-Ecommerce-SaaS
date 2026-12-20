@@ -8,13 +8,14 @@ export class TwilioSmsProvider implements SmsProvider {
 
   constructor(code: string, credentials?: any, defaultFromNumber?: string) {
     this.code = code;
-    this.accountSid = credentials?.accountSid || process.env.TWILIO_ACCOUNT_SID || '';
-    this.authToken = credentials?.authToken || process.env.TWILIO_AUTH_TOKEN || '';
-    this.defaultFromNumber = defaultFromNumber || process.env.TWILIO_FROM_NUMBER || '';
-
-    if (!this.accountSid || !this.authToken) {
-      console.warn(`[TwilioSmsProvider] Missing required Twilio credentials for ${code}. Fallback to env also failed.`);
+    
+    if (!credentials || !credentials.accountSid || !credentials.authToken) {
+      throw new Error(`[TwilioSmsProvider] Missing required Twilio credentials for ${code}.`);
     }
+
+    this.accountSid = credentials.accountSid;
+    this.authToken = credentials.authToken;
+    this.defaultFromNumber = defaultFromNumber || '';
   }
 
   async send(payload: SendSmsPayload): Promise<NotificationResult> {

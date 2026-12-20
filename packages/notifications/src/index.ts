@@ -2,9 +2,16 @@ export * from './types';
 export * from './service';
 export * from './providers/ResendProvider';
 export * from './providers/SmtpProvider';
+export * from './providers/SesProvider';
+export * from './providers/SendgridProvider';
+export * from './providers/MailgunProvider';
 export * from './providers/Msg91SmsProvider';
 export * from './providers/TwilioSmsProvider';
+export * from './providers/VonageProvider';
+export * from './providers/TelnyxProvider';
 export * from './providers/MetaWhatsappProvider';
+export * from './providers/Dialog360Provider';
+export * from './providers/WabaProvider';
 export * from './EventBus';
 
 // Legacy template helpers (keep for backward compatibility)
